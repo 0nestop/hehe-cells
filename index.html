@@ -331,6 +331,8 @@ details.lineblk .lt{flex:1;min-width:0}details.lineblk .lt b{font-size:16px}deta
 .rxall tr.tyrow th{background:var(--tint);color:var(--hi);text-align:left;font-size:12px}.rxall tr.rhead th{font-size:11px;color:var(--muted);background:var(--field)}
 .rxall small.cv{display:none}.rxall.conv small.cv{display:block;font:400 10px var(--sans);color:var(--muted);white-space:nowrap;margin-top:2px}
 .rxtog{font-size:12px}
+html:not(.rxpw) .rxv.rxp,html.rxpw .rxv.rxt{display:none}.rxv{min-width:0;max-width:100%}.rxsw button{white-space:nowrap;padding:5px 10px!important}html:not(.rxpw) .rxsw [data-rxpw="0"],html.rxpw .rxsw [data-rxpw="1"]{background:var(--hi);color:var(--hi-fg)}
+.tw{max-width:100%;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}.tw>table.rxall{display:table!important;width:max-content;min-width:100%;overflow:visible}.tw:has(>table.rxall){border-radius:var(--rs)}
 .mchip.unk{border-color:var(--muted)}.mchip{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.mchip.lift{transform:scale(1.08);box-shadow:0 4px 12px rgba(0,0,0,.2)}
 .mchip.ghost{position:fixed;z-index:60;transform:translate(-50%,-50%) scale(1.1);pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .mcage.over{outline:3px solid var(--hi);outline-offset:1px}.mnew{border-style:dashed;align-items:center;padding:12px}
@@ -576,7 +578,7 @@ details.setsec:nth-of-type(4n+1) h2::before{background:var(--pk)}details.setsec:
 <div id="toast" hidden></div>
 
 <script id="app">
-const APPV="2.5.2",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
+const APPV="2.6.0",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
 let SRC0="";try{const d=document.documentElement.cloneNode(true);d.querySelectorAll("script:not(#app),meta[http-equiv]").forEach(x=>x.remove());SRC0="<!doctype html>\n"+d.outerHTML}catch(e){}
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -624,12 +626,14 @@ const ICON={
  exp:`<svg class="ic" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="10" width="17" height="12" rx="1.5"/><path d="M6 10V7h16.5v12H19.5"/><path d="M9.5 7V4h16v12h-3"/></svg>`};
 
 /* ================= vessels ================= */
-const VDEF={
+function gridRC(v){const m=/^Grid (\d+)×(\d+)$/.exec(String(v));return m?{r:+m[1],c:+m[2]}:null}
+const VDEF0={
   "96-well":{a:.32,v:.2,s:4000,r:8,c:12},"48-well":{a:1.1,v:.3,s:15000,r:6,c:8},"24-well":{a:1.9,v:.5,s:50000,r:4,c:6},
   "12-well":{a:3.5,v:1,s:50000,r:3,c:4},"6-well":{a:9.6,v:2,s:125000,r:2,c:3},
   "35 mm dish":{a:8.8,v:2,s:1e6},"60 mm dish":{a:21.5,v:5,s:1e6},"100 mm dish":{a:56.7,v:12,s:1e6},"150 mm dish":{a:145,v:30,s:1e6},
   "T25":{a:25,v:5,s:1e6},"T75":{a:75,v:10,s:1e6},"T175":{a:175,v:35,s:1e6},"T225":{a:225,v:45,s:1e6}};
-const ALLV=Object.keys(VDEF);
+const VDEF=new Proxy(VDEF0,{get(t,k){if(k in t)return t[k];const g=typeof k==="string"&&gridRC(k);return g?{a:1,v:0,s:0,r:g.r,c:g.c}:undefined}});
+const ALLV=Object.keys(VDEF0);
 const isPlate=v=>!!(VDEF[v]&&VDEF[v].r);
 const kindOf=v=>isPlate(v)?"plate":String(v).includes("dish")?"dish":"flask";
 const unitOf=v=>isPlate(v)?"well":kindOf(v);
@@ -915,7 +919,7 @@ function calcSeed(){
     if(!isFinite(cnt.conc))html+=`<p class="note">Enter your cell count in step 1 to see volumes.</p>`;
     g.items.forEach((it,ii)=>{const r=calcItem(it,cnt.conc,lineF);if(isFinite(r.need))need+=r.need;if(isFinite(r.susp))susp+=r.susp;if(r.susp>0&&r.susp<0.002)small=true;logs.push("• "+r.log);
       if(!isFinite(cnt.conc))return;
-      const addBtn=plan.mode==="adv"&&gSrcs(g).length?(it.added?`<span class="tag">added ✓</span>`:it.t==="freeze"?`<button type="button" class="btn sm" data-act="addItem" data-i="${ii}">Log to cell line</button>`:`<button type="button" class="btn sm solid" data-act="addItem" data-i="${ii}">Add to cultures</button>`):"";
+      const addBtn=plan.mode==="adv"&&gSrcs(g).length?(it.added?`<span class="tag">added ✓</span>`:it.t==="freeze"?`<button type="button" class="btn sm" data-act="addItem" data-i="${ii}">Add to storage</button>`:`<button type="button" class="btn sm solid" data-act="addItem" data-i="${ii}">Add to cultures</button>`):"";
       html+=`<div class="tw"><table><tr class="grp"><th colspan="2"><div class="bh"><span>${esc(r.title)}</span>${addBtn}</div></th></tr>${r.rows.map(([k,v,key])=>`<tr${key?' class="key"':""}><th>${k}</th><td>${v}</td></tr>`).join("")}</table></div>`});
     const left=cnt.tot-need,ok=isFinite(left),enough=ok&&left>=0;
     html+=`<div class="tw"><table><tr class="grp"><th colspan="2">Do you have enough?</th></tr><tr><th>Cells needed</th><td>${cells(need)}</td></tr><tr><th>Cells available</th><td>${cells(cnt.tot)}</td></tr>
@@ -980,15 +984,17 @@ function addItemToCultures(g,it){
   else if(it.t==="layout"||it.t==="exp"){const lp=layoutPlates(it);lp.forEach(C=>{if(C.status!=="planned")return;save("cultures",seedPlate(C,now,{lineId:C.lineId||lid,passage:P,parents:ss.map(c=>c.id),mediaEvery:C.mediaEvery??me}));n++});
     [...new Set(lp.map(C=>C.expId).filter(id=>S.exps[id]))].forEach(id=>{const E2=clone(S.exps[id]);E2.srcs=E2.srcs||[];const s0=E2.srcs.find(x=>x.lineId===lid);if(s0){if(!s0.flaskId||!S.cultures[s0.flaskId])s0.flaskId=ss[0].id}else E2.srcs.push({lineId:lid,flaskId:ss[0].id});save("exps",E2)})}
   else if(it.t==="freeze"&&L){const L2=clone(L);L2.log=(L2.log||[]).concat({d:now,t:`Froze ${cells(num(it.cells))} at ${cells(num(it.conc))}/mL, P${P-1}`});save("lines",L2)}
-  it.added=true;if(it.t!=="freeze")g.prompt=true;savePlan();renderSeed();toast(n?`Added ${n} culture${n>1?"s":""}`:it.t==="freeze"?"Logged to cell line":"Already seeded");
-  if(plan.mode==="adv"&&!g.done&&g.items.every(x=>x.added)&&g.items.some(x=>x.t!=="freeze"))setTimeout(()=>passPrompt(g),350)}
+  it.added=true;if(it.t!=="freeze")g.prompt=true;savePlan();renderSeed();if(it.t!=="freeze")toast(n?`Added ${n} culture${n>1?"s":""}`:"Already seeded");
+  const pp=()=>{if(plan.mode==="adv"&&!g.done&&g.items.every(x=>x.added)&&g.items.some(x=>x.t!=="freeze"))setTimeout(()=>passPrompt(g),350)};
+  if(it.t==="freeze"){const cv=num(it.conc)*num(it.vial),nv=Math.ceil(num(it.cells)/num(it.conc)/num(it.vial)-1e-9);freezeForm({lineId:lid,passage:P-1,n:isFinite(nv)&&nv>0?nv:1,cells:isFinite(cv)&&cv>0?cv:0,then:pp});return}pp()}
 function passPrompt(g){const ss=gSrcs(g);if(!ss.length)return;const L=S.lines[gLineId(g)],nm=ss.length>1?`these ${ss.length} flasks`:cName(ss[0]),cnt=calcCountG(g).tot;
   const cd=L?lineStats(L).cd:NaN,area=ss.reduce((s,c)=>s+cArea(c)*wellsUsed(c),0),est=isFinite(cd)&&cd>0&&cnt>0?cnt/(cd*area)*100:NaN;
+  const vs=[...new Set(ss.map(c=>c.vessel))],cntTxt=ss.length>1?`Your count (${cells(cnt)} for ${ss.length} flasks, ~${cells(cnt/ss.length)} each)`:`Your count (${cells(cnt)})`,fullOf=ss.length>1?`full across the ${ss.length} ${vs.length===1?esc(vs[0])+"s":"flasks"}`:`a full ${esc(ss[0].vessel)}`;
   openSheet("Passage done ✦",`<p class="note">New cultures are in your list. How did ${esc(nm)} look?</p>
     <div class="grid"><label>Confluence when harvested<div class="unit"><input name="pct" type="number" min="0" max="100" inputmode="decimal" value="${esc(g.fin.pct??"")}"><em>%</em></div></label>
     <label>Passage timing<select name="timing" class="txt">${opts(TIMING,g.fin.timing||"Skip")}</select></label>
     <label class="full">Their seeding, looking back<select name="verdict" class="txt">${opts(["Skip","About right","Too sparse","Too dense"],g.fin.verdict||"Skip")}</select></label>
-    <p class="note full" data-est>${isFinite(est)?`Your count (${cells(cnt)}) is about <b>${Math.round(est)}%</b> of a full ${esc(ss[0].vessel)} for ${esc(L.name)}, going by ${esc(lineStats(L).cdSrc)} numbers.`:cnt>0?`Add "cells at 100% confluence" to ${esc(L?L.name:"the cell line")} and I'll tell you what your count means in confluence.`:""}</p>
+    <p class="note full" data-est>${isFinite(est)?`${cntTxt} is about <b>${Math.round(est)}%</b> of ${fullOf} for ${esc(L.name)}, going by ${esc(lineStats(L).cdSrc)} numbers.`:cnt>0?`Add "cells at 100% confluence" to ${esc(L?L.name:"the cell line")} and I'll tell you what your count means in confluence.`:""}</p>
     <label class="check full"><input type="checkbox" name="end" checked> End ${esc(nm)} (moves to Ended)</label></div>
     <h2>Clear this passage from the Seed page?</h2>
     <div class="row"><label class="check"><input type="radio" name="reset" value="yes" checked> Yes, clear it</label><label class="check"><input type="radio" name="reset" value="no"> No, keep it</label></div>`,
@@ -997,7 +1003,7 @@ function passPrompt(g){const ss=gSrcs(g);if(!ss.length)return;const L=S.lines[gL
     if(fd.reset==="yes"){const k=plan.adv.indexOf(g);if(k>=0)plan.adv.splice(k,1)}
     savePlan();renderSeed();toast(fd.end?(fd.reset==="yes"?"Flask ended and Seed cleared ✦":"Flask ended ✦"):fd.reset==="yes"?"Seed cleared":"Saved")},"Done");
   const f=$("sheetForm");f.oninput=()=>{const p=num(f.elements.pct.value),box=f.querySelector("[data-est]");if(!box||!isFinite(est))return;
-    box.innerHTML=`Your count (${cells(cnt)}) is about <b>${Math.round(est)}%</b> of a full ${esc(ss[0].vessel)} for ${esc(L.name)}.${p>0&&Math.abs(p-est)>=20?` That's ${p>est?"less":"more"} than it looked (${p}%). ${p>est?"Cells may be bigger or more spread out than usual, or some didn't come off.":"They may be smaller or packed tighter than usual."}`:""}`}}
+    box.innerHTML=`${cntTxt} is about <b>${Math.round(est)}%</b> of ${fullOf} for ${esc(L.name)}.${p>0&&Math.abs(p-est)>=20?` That's ${p>est?"less":"more"} than it looked (${p}%). ${p>est?"Cells may be bigger or more spread out than usual, or some didn't come off.":"They may be smaller or packed tighter than usual."}`:""}`}}
 function finishSource(g){const ss=gSrcs(g);if(!ss.length)return;const cnt=calcCountG(g),tA=ss.reduce((s,c)=>s+cArea(c)*wellsUsed(c),0);
   ss.forEach((C,i)=>endCulture(C,{harvested:cnt.parts.length===ss.length&&isFinite(cnt.parts[i].tot)?cnt.parts[i].tot:cnt.tot*(cArea(C)*wellsUsed(C))/tA,pct:num(g.fin.pct),verdict:g.fin.verdict,timing:g.fin.timing,note:ss.length>1?"Passaged (pooled)":"Passaged"}));
   g.done=true;g.prompt=false;savePlan();renderSeed();toast("Removed from your list")}
@@ -1141,6 +1147,13 @@ document.addEventListener("change",e=>{const m=e.target.closest&&e.target.closes
 /* ================= PLATES ================= */
 let openExp=ls.get("openExp","");let openPlate=ls.get("openPlate",null);const selW=new Set();
 let expSeg=ls.get("expSeg","active"),pmode=ls.get("pmode","cond"),editing=false,hlG=null,expTag=ls.get("expTag",""),expView=ls.get("expView","list");
+const SPECIES=["Mouse","Rat","Rabbit","Pig","Zebrafish","Human tissue"];
+function vivoRows(E){const vs=(E.vivo||[]).slice(),n=Math.min(4,vs.length+1);let h=`<h2>In vivo</h2><datalist id="spl">${SPECIES.map(x=>`<option value="${x}">`).join("")}</datalist>`;
+  for(let i=0;i<n;i++){const a=vs[i]||{};h+=`<div class="grid vivo"${i?' style="border-top:1px dashed var(--line);padding-top:8px"':""}>${SF("Species","vs"+i,a.species||"","text","","")}${SF("Strain","vt"+i,a.strain||"","text","","")}<label>Sex<select name="vx${i}" class="txt">${["","F","M","Mixed"].map(x=>`<option value="${x}"${(a.sex||"")===x?" selected":""}>${x||"—"}</option>`).join("")}</select></label>${SF("Age","va"+i,a.age||"","text","","")}${SF("Number","vn"+i,a.n??"","number","animals","")}${SF("Details","vd"+i,a.det||"","text","","")}</div>`}
+  return h+`<p class="note">Save to get another row.</p>`}
+function vivoRead(fd){const out=[];for(let i=0;i<4;i++){if(fd["vs"+i]===undefined)break;const a={species:(fd["vs"+i]||"").trim(),strain:(fd["vt"+i]||"").trim(),sex:fd["vx"+i]||"",age:(fd["va"+i]||"").trim(),n:fd["vn"+i]===""?"":num(fd["vn"+i]),det:(fd["vd"+i]||"").trim()};if(a.species||a.strain||a.age||a.n||a.det)out.push(a)}return out}
+const vivoLine=a=>[a.species?`<b>${esc(a.species)}</b>`:"",esc(a.strain||""),esc(a.sex||""),esc(a.age||""),a.n?`n = ${a.n}`:"",esc(a.det||"")].filter(Boolean).join(" · ");
+function vivoTxt(E){const v=E.vivo||[];return v.length?`<div><span class="sub">Animals</span><div class="legend" style="flex-direction:column;align-items:flex-start;gap:2px">${v.map(a=>`<span>${vivoLine(a)}</span>`).join("")}</div></div>`:""}
 function expForm(E){const isNew=!E;E=E||{srcs:[]};const tp=S.settings.expTemplates||[];
   const flOpts=(ln,sel)=>{const act=flasksActive().filter(c=>!ln||c.lineId===ln),ended=Object.values(S.cultures).filter(c=>c.status==="ended"&&!c.layout&&(!ln||c.lineId===ln)&&(c.id===sel||Date.now()-(c.endedAt||0)<120*DAY)).sort((a,b)=>(b.endedAt||0)-(a.endedAt||0));
     return`<option value="">—</option>`+(act.length?`<optgroup label="Still growing">${act.map(c=>`<option value="${c.id}"${c.id===sel?" selected":""}>${esc(srcName(c))}</option>`).join("")}</optgroup>`:"")+(ended.length?`<optgroup label="Passaged (ended)">${ended.map(c=>`<option value="${c.id}"${c.id===sel?" selected":""}>${esc(srcName(c))} · ended ${sdd(c.endedAt)}</option>`).join("")}</optgroup>`:"")};
@@ -1159,14 +1172,15 @@ function expForm(E){const isNew=!E;E=E||{srcs:[]};const tp=S.settings.expTemplat
       return`<p class="full" style="margin:0"><span class="sub">Seeded</span><br><b>${sd(t)}, ${st(t)}</b></p>${pl?SF(`Planned seeding for the ${pl} plate${pl>1?"s":""} not seeded yet`,"seedAt",isoDT(E.seedAt||tomorrow10()),"datetime-local","","full"):`<input type="hidden" name="seedAt" value="${isoDT(E.seedAt||t)}">`}`})()}
     ${hasPl?`<label class="check full"><input type="checkbox" name="shift" checked> Move planned plates and their set-time treatments with it</label>`:""}
     <label class="full">Notes<textarea name="notes" placeholder="Aim, conditions, harvest days…">${esc(E.notes||"")}</textarea></label></div>
-    <h2>Cells used</h2>${rows}<p class="note">Pick the flask you'll passage and it goes on your schedule on the seeding day, with the plates ready in Seed. Leave it blank to choose later.</p>`,
+    <h2>Cells used</h2>${rows}<p class="note">Pick the flask you'll passage and it goes on your schedule on the seeding day, with the plates ready in Seed. Leave it blank to choose later.</p>${vivoRows(E)}${!isNew&&!E.tplOf?`<h2>Hehe.. Run</h2><div class="grid"><label>Stage<select name="runSt" class="txt"><option value="">Not exported</option>${RST.map(([k,n])=>`<option value="${k}"${(E.run||{}).st===k?" selected":""}>${n}</option>`).join("")}</select></label><label>Run IDs<input name="runIds" type="text" maxlength="60" value="${esc((E.run||{}).ids||"")}" placeholder="e.g. H09, M03"></label></div>`:""}`,
   fd=>{if(!fd.name.trim()){toast("Name the experiment.");return false}
     const srcs=[0,1,2,3].map(i=>{const f=fd["f"+i],c=S.cultures[f];const l=fd["l"+i]||(c?c.lineId:"");return l||f?{lineId:l,flaskId:f||""}:null}).filter(Boolean);
     const seedAt=+new Date(fd.seedAt)||tomorrow10();
-    const o=Object.assign({created:Date.now()},isNew?{order:topOrder()}:{},clone(E),{id:E.id||rid(),name:fd.name.trim(),status:fd.status||"auto",tags:(()=>{const tg=parseTags(fd.tags),cfg=tagCfg(),miss=tg.filter(t=>!cfg.some(x=>x.name===t));if(miss.length){S.settings.tags=mergedTags().concat(miss.filter(t=>!mergedTags().some(x=>x.name===t)).map(t=>({name:t,sh:tagSh(t)})));saveSettings(false)}return tg})(),notes:fd.notes,srcs,seedAt});openExp=o.id;expView="detail";ls.set("expView","detail");ls.set("openExp",o.id);save("exps",o);
+    const o=Object.assign({created:Date.now()},isNew?{order:topOrder()}:{},clone(E),{id:E.id||rid(),name:fd.name.trim(),status:fd.status||"auto",tags:(()=>{const tg=parseTags(fd.tags),cfg=tagCfg(),miss=tg.filter(t=>!cfg.some(x=>x.name===t));if(miss.length){S.settings.tags=mergedTags().concat(miss.filter(t=>!mergedTags().some(x=>x.name===t)).map(t=>({name:t,sh:tagSh(t)})));saveSettings(false)}return tg})(),notes:fd.notes,srcs,seedAt});o.vivo=vivoRead(fd);if(!o.vivo.length)delete o.vivo;if(!isNew&&!E.tplOf){const r0=E.run||{},st2=fd.runSt||"",ids2=(fd.runIds||"").trim();if(st2||ids2)o.run=Object.assign({},r0,{st:st2,ids:ids2,at:st2!==r0.st?Date.now():r0.at||Date.now()});else delete o.run}openExp=o.id;expView="detail";ls.set("expView","detail");ls.set("openExp",o.id);save("exps",o);
     if(!isNew&&E.seedAt!==seedAt)movePlan(o.id,seedAt);
     if(!isNew&&fd.shift)Object.values(S.cultures).filter(c=>c.expId===o.id&&c.status==="planned"&&c.seededAt!==seedAt).forEach(c=>{const c2=clone(c),d=seedAt-c2.seededAt;c2.seededAt=seedAt;(c2.treatments||[]).forEach(T=>{if(!T.rel&&T.at)T.at+=d});save("cultures",regen(c2))});
     if(isNew&&fd.tpl){const x=tp.find(y=>y.id===fd.tpl);if(x)fromExpTemplate(x,o,seedAt)}});
+  $("sheetForm").querySelectorAll('[name^="vs"]').forEach(i=>i.setAttribute("list","spl"));
   const f=$("sheetForm").elements;[0,1,2,3].forEach(i=>f["l"+i].addEventListener("change",()=>{f["f"+i].innerHTML=flOpts(f["l"+i].value,"")}));
   $("sheetForm").onclick=e=>{const b=e.target.closest("[data-addtag]");if(!b)return;const cur=parseTags(f.tags.value);if(!cur.includes(b.dataset.addtag))cur.push(b.dataset.addtag);f.tags.value=cur.join(", ")}}
 function dupExp(E){const x=expTplObj(E);
@@ -1185,10 +1199,10 @@ function saveExpTemplate(E){const obj=expTplObj(E);if(!obj.plates.length){toast(
 function plateForm(C,expId0){const expId=expId0==="_loose"?"":expId0;const isNew=!C;const f0=pick("plate","24-well");const E=S.exps[expId||C?.expId];
   C=C||{vessel:f0,lineId:(E&&E.srcs&&E.srcs[0]&&E.srcs[0].lineId)||"",label:"",seededAt:(E&&E.seedAt)||tomorrow10(),expId:expId||""};const expIdRaw=expId0;
   const follows=C.status!=="active"&&E;
-  openSheet(isNew?"New plate":"Edit plate",`<div class="grid">
+  openSheet(isNew?"New container":"Edit container",`<div class="grid">
     ${SF("Name (optional)","label",C.label===C.vessel+" plate"?"":(C.label||""),"text","","full")}
     <label class="full">Experiment<select name="expId" class="txt"><option value="__new"${isNew&&!C.expId&&expIdRaw!=="_loose"?" selected":""}>+ New experiment for this plate</option>${expOpts(C.expId)}</select></label>
-    <label>Format<select name="vessel" class="txt"${isNew?"":" disabled"}>${opts(vlist("plate",C.vessel),C.vessel)}</select></label>
+    <label>Format<select name="vessel" class="txt"${isNew?"":" disabled"}>${gridRC(C.vessel)?`<option selected>${esc(C.vessel)}</option>`:opts(vlist("plate",C.vessel),C.vessel)}${isNew?`<option value="__grid">Grid</option>`:""}</select></label>${isNew?`<span class="full grid" data-gridrc hidden style="grid-template-columns:1fr 1fr">${SF("Rows","gr",3,"number","","")}${SF("Columns","gc",4,"number","","")}</span>`:""}
     <label>Main cell line<select name="lineId" class="txt">${lineOpts(C.lineId)}</select></label>
     ${isNew?SF("Cells per well","cells",shw(defaultSeed(S.lines[C.lineId],C.vessel),1e3),"number","k cells","full"):""}
     ${follows?`<p class="note full">Seeding time follows the experiment (${sd(C.seededAt)}, ${st(C.seededAt)}). Change it under the experiment's Edit.</p>`:SF(C.status==="active"?"Seeded on":"Planned seeding","seededAt",isoDT(C.seededAt),"datetime-local","","full")}
@@ -1196,7 +1210,8 @@ function plateForm(C,expId0){const expId=expId0==="_loose"?"":expId0;const isNew
     ${SF("Medium per well","mediumMl",C.mediumMl??V(C.vessel).v,"number","mL")}
     ${SF("Media change every (0 = none)","mediaEvery",C.mediaEvery??3,"number","days")}</div>
     ${isNew?`<p class="note">New plates start with every well on the main cell line. Change conditions and cell lines on the plate map.</p>`:""}`,
-  fd=>{if(fd.expId==="__new"){const nid=rid(),ln=S.lines[fd.lineId];save("exps",{id:nid,created:Date.now(),order:topOrder(),name:fd.label.trim()||`${ln?ln.name+" ":""}${fd.vessel||C.vessel} plate`,status:"auto",tags:[],notes:"",srcs:fd.lineId?[{lineId:fd.lineId,flaskId:""}]:[],seedAt:+new Date(fd.seededAt)||C.seededAt});fd.expId=nid}
+  fd=>{if(fd.vessel==="__grid"){const r=Math.max(1,Math.min(26,Math.round(num(fd.gr)||1))),c=Math.max(1,Math.min(24,Math.round(num(fd.gc)||1)));fd.vessel=`Grid ${r}×${c}`}
+    if(fd.expId==="__new"){const nid=rid(),ln=S.lines[fd.lineId];save("exps",{id:nid,created:Date.now(),order:topOrder(),name:fd.label.trim()||`${ln?ln.name+" ":""}${fd.vessel||C.vessel} plate`,status:"auto",tags:[],notes:"",srcs:fd.lineId?[{lineId:fd.lineId,flaskId:""}]:[],seedAt:+new Date(fd.seededAt)||C.seededAt});fd.expId=nid}
     const E2=S.exps[fd.expId],at=fd.seededAt?(+new Date(fd.seededAt)||C.seededAt):(E2&&E2.seedAt&&C.status!=="active"?E2.seedAt:C.seededAt);
     if(isNew){const v=fd.vessel,id=rid(),c0=num(fd.cells)*1e3||V(v).s,all=VDEF[v].r*VDEF[v].c;
       openPlate=id;openExp=fd.expId||"_none";expView="detail";ls.set("expView","detail");ls.set("openPlate",id);ls.set("openExp",openExp);selW.clear();editing=true;
@@ -1207,7 +1222,7 @@ function plateForm(C,expId0){const expId=expId0==="_loose"?"":expId0;const isNew
       if(fd.lineId!==C2.lineId&&C2.layout){Object.keys(C2.layout.lines).forEach(w=>{if(C2.layout.lines[w]===C2.lineId)C2.layout.lines[w]=fd.lineId});if(C2.layout.dens[C2.lineId]!=null&&C2.layout.dens[fd.lineId]==null){C2.layout.dens[fd.lineId]=C2.layout.dens[C2.lineId];delete C2.layout.dens[C2.lineId]}}
       Object.assign(C2,{label:fd.label.trim(),lineId:fd.lineId,expId:fd.expId,mediumMl:num(fd.mediumMl)||C2.mediumMl,mediaEvery:fd.mediaEvery===""||fd.mediaEvery==null?null:num(fd.mediaEvery),seededAt:at});
       if((fd.shift||follows)&&d)C2.treatments.forEach(T=>{if(!T.rel&&T.at)T.at+=d});save("cultures",regen(C2))}});
-  const f=$("sheetForm").elements;if(isNew){const up=()=>{f.cells.value=shw(defaultSeed(S.lines[f.lineId.value],f.vessel.value),1e3);f.mediumMl.value=V(f.vessel.value).v};f.vessel.addEventListener("change",up);f.lineId.addEventListener("change",up)}
+  const f=$("sheetForm").elements;if(isNew){const up=()=>{const g=f.vessel.value==="__grid";$("sheetForm").querySelector("[data-gridrc]").hidden=!g;if(g){f.cells.value=0;f.mediumMl.value=0;return}f.cells.value=shw(defaultSeed(S.lines[f.lineId.value],f.vessel.value),1e3);f.mediumMl.value=V(f.vessel.value).v};f.vessel.addEventListener("change",up);f.lineId.addEventListener("change",up)}
 }
 function seededForm(list){openSheet(list.length>1?`Mark ${list.length} plates as seeded`:`Mark ${cName(list[0])} as seeded`,`${SF("Seeded on","at",isoDT(Date.now()),"datetime-local","","full")}
   <p class="note">Harvests timed from seeding will follow this time.</p>`,fd=>{const at=+new Date(fd.at)||Date.now();list.forEach(C=>save("cultures",seedPlate(C,at)));toast(list.length>1?"Plates are now active cultures":"Plate is now an active culture")})}
@@ -1248,7 +1263,9 @@ function typeRows(units,ty,hit){const cs=ty.treated?new Set(ty.treated):null,lb=
   units.forEach((u,ix)=>{if(cs&&cs.size===0&&!lb.length)return;if(cs&&!anyC&&!cs.has(u.cond))return;if(!lb.every(l=>u.labels.includes(l)))return;if(hit)hit[ix]++;
     const key=anyC?lb.join(" + "):u.cond+(lb.length?" · "+lb.join(" + "):"");(m[key]=m[key]||{name:key,n:0}).n+=u.n});return Object.values(m)}
 function tlInit(root){root.querySelectorAll(".tlscroll[data-tlnow]").forEach(e=>{e.scrollLeft=Math.max(0,+e.dataset.tlnow-40)})}
-function recipeHTML(units,T,perWell){if(!T.adv||!isTreat(T))return"";const tys=tTypes(T).filter(ty=>(ty.reagents||[]).length);if(!tys.length)return"";
+function recipeHTML(units,T,perWell){if(perWell)return recipeCore(units,T,true);const a=recipeCore(units,T,false);if(!a)return"";
+  return`<div class="seg mini-seg rxsw" style="width:auto;align-self:flex-start"><button type="button" data-rxpw="0">Total</button><button type="button" data-rxpw="1">Per well</button></div><div class="rxv rxt">${a}</div><div class="rxv rxp">${recipeCore(units,T,true)}</div>`}
+function recipeCore(units,T,perWell){if(!T.adv||!isTreat(T))return"";const tys=tTypes(T).filter(ty=>(ty.reagents||[]).length);if(!tys.length)return"";
   const fv=num(T.finalVol)||num(T.vol)||0,tv=num(T.vol)||fv,ex=perWell?1:1+(num(T.extra)||0)/100,top=esc(T.topup||"medium"),mixB=T.basis==="mix",bv=mixB?tv:fv,multi=tys.length>1,NR=Math.max(...tys.map(t=>t.reagents.length));
   let bad=false;const tooBig=[],hit=units.map(()=>0);let body="";
   const blank=k=>[...Array(k)].map(()=>`<td></td>`).join("");
@@ -1346,7 +1363,7 @@ function timelineCore(lanesIn){
   const rows=lanesIn.map((P,i)=>`<div class="tr"${P.st?` data-st="${P.st}"`:""}>${gaps}${nl}${ev.filter(x=>x.p===i).map(x=>`<span class="mk ${x.k}" style="left:${px(x.d).toFixed(1)}px" data-tip="${esc(`${P.label} · ${x.t} · ${sd(x.d)}, ${st(x.d)}`)}" role="button" aria-label="${esc(`${x.t}, ${sd(x.d)} ${st(x.d)}`)}"></span>`).join("")}</div>`).join("");
   const hasSt=lanesIn.some(P=>P.st);
   return`<div class="tlw"><div class="tlfix"><div class="tln ax"></div>${names}</div><div class="tlscroll" data-tlnow="${Math.round(px(now))}"><div class="tl2" style="width:${u}px"><div class="tr ax">${gaps}${ticks}</div>${rows}</div></div></div>
-  <div class="legend"><span><span class="mk seed st"></span>Seed</span><span><span class="mk treat st"></span>Action</span><span><span class="mk harv st"></span>Harvest</span><span><span class="now st"></span>Now</span><span class="sub">⋯ = quiet days · scroll sideways</span></div>`}
+  <div class="legend"><span><span class="mk seed st"></span>Seed</span><span><span class="mk treat st"></span>Action</span><span><span class="mk harv st"></span>Harvest</span><span><span class="now st"></span>Now</span></div>`}
 function syncSrc(P,ln){const E=P.expId&&S.exps[P.expId];if(!E||!ln||!S.lines[ln]||(E.srcs||[]).some(x=>x.lineId===ln))return;const E2=clone(E);E2.srcs=(E2.srcs||[]).concat({lineId:ln,flaskId:""});save("exps",E2)}
 function plateBody(C,E){const ci=condItems(C),li=lineItems(C).concat(E?(E.srcs||[]).filter(x=>x.lineId&&S.lines[x.lineId]&&!lineItems(C).some(y=>y.key===x.lineId)).map(x=>({key:x.lineId,name:S.lines[x.lineId].name,ab:abbr(S.lines[x.lineId].name),n:0,cells:defaultSeed(S.lines[x.lineId],C.vessel)})):[]),mi=markItems(C),a=cArea(C),v=num(C.mediumMl)||V(C.vessel).v,Hv=(C.harvests||[])[0],items=pmode==="cond"?ci:pmode==="line"?li:mi;
   const menu=MENU[C.status==="planned"||C.status==="tpl"?"planned":C.status==="ended"?"ended":"plate"].filter(([k])=>k!=="openPlate"),ph=C.photos||[];
@@ -1378,11 +1395,12 @@ function plateDrop(C,E){const open=C.id===openPlate;
 function markItems(C){return(C.layout.marks||[]).map((m,i)=>({key:m.id,name:m.name+(num(m.dens)>0?` · ${cells(num(m.dens))}/well`:""),ab:String(i+1),n:(m.wells||[]).length,idx:i+1}))}
 function expCellsTxt(E,ps){const agg={};ps.forEach(P=>usedWells(P).forEach(w=>{const ln=lineOfWell(P,w),dd=wellDens(P,w),k=ln+"|"+dd;agg[k]=agg[k]||{ln,c:dd,n:0};agg[k].n++}));
   const src=Object.fromEntries((E.srcs||[]).map(s=>[s.lineId,S.cultures[s.flaskId]]));ps.forEach(P=>{const pa=(P.parents||[]).map(id=>S.cultures[id]).filter(Boolean);pa.forEach(F=>{if(!src[F.lineId])src[F.lineId]=F})});
-  const parts=Object.values(agg).map(x=>{const L=S.lines[x.ln],F=src[x.ln];return`${L?esc(L.name):"No line"}${F?` <span class="sub">← ${esc(F.label||F.vessel)} ${pTxt(F)}</span>`:""} <span class="sub">${x.n} wells · ${cells(x.c)}/well</span>`});
+  const parts=Object.values(agg).map(x=>{const L=S.lines[x.ln],F=src[x.ln];return`${L?esc(L.name):"No line"}${F?` <span class="sub">← ${esc(F.label||F.vessel)} ${pTxt(F)}</span>`:""} <span class="sub">${x.n} wells${x.c>0?` · ${cells(x.c)}/well`:""}</span>`});
   (E.srcs||[]).forEach(s=>{if(!Object.values(agg).some(x=>x.ln===s.lineId)){const L=S.lines[s.lineId];if(L)parts.push(`${esc(L.name)} <span class="sub">not on a plate yet</span>`)}});
   return parts.length?`<div><span class="sub">Cells</span><div class="legend" style="flex-direction:column;align-items:flex-start;gap:2px">${parts.map(p=>`<span>${p}</span>`).join("")}</div></div>`:""}
 function treatedOf(conds,T){return T.treated?conds.filter(c=>T.treated.includes(c.name)):conds}
-function resolveTimes(P){const Ts=P.treatments||[];for(let pass=0;pass<12;pass++){let ch=false;
+function relSrc(T,Ts){const f=T.rel.from;if(f==="seed")return"seed";if(f!==T.id&&Ts.some(x=>x.id===f))return f;const a=T.rel.fromName&&Ts.find(x=>x.id!==T.id&&x.name===T.rel.fromName);return a?a.id:"seed"}
+function resolveTimes(P){const Ts=P.treatments||[];Ts.forEach(T=>{if(!T.rel)return;const f=relSrc(T,Ts);if(f!==T.rel.from){T.rel.from=f;if(f==="seed")delete T.rel.fromName;else T.rel.fromName=(Ts.find(x=>x.id===f)||{}).name||T.rel.fromName}});for(let pass=0;pass<12;pass++){let ch=false;
   Ts.forEach(T=>{if(!T.rel)return;const a=T.rel.from==="seed"?P.seededAt:(Ts.find(x=>x.id===T.rel.from)||{}).at;if(!a)return;const tod=T.rel.unit==="d"&&/^\d{1,2}:\d{2}$/.test(T.rel.tod||"")?T.rel.tod.split(":").map(Number):null,at=tod?sod(a)+(num(T.rel.n)||0)*DAY+(tod[0]*60+tod[1])*6e4:a+(num(T.rel.n)||0)*(T.rel.unit==="d"?DAY:H);if(at!==T.at){T.at=at;ch=true}});if(!ch)break}}
 function markForm(C,M){const isNew=!M;M=M||{name:""};
   openSheet(isNew?"Group these wells":"Edit group",`${SF("Group name","name",M.name,"text","","full")}${SF("Seeding density for these wells (optional)","dens",M.dens?shw(M.dens,1e3):"","number","k cells/well","full")}<p class="note">e.g. "No ascorbic acid" or "Low density". Leave the density empty to use the cell line's density. Wells that don't touch each other each get their own outline.</p>`,
@@ -1418,7 +1436,9 @@ function tplDraftEnd(E,keep){if(keep){const obj=expTplObj(E);if(!obj.plates.leng
 function plateIcon(vessel,faded){const f=VDEF[vessel];if(!f||!f.r)return"";const W=32,H=22,px=3,py=3,dx=(W-2*px)/f.c,dy=(H-2*py)/f.r,r=Math.max(.38,Math.min(dx,dy)*(f.c>8?.26:.33));let d="";
   for(let i=0;i<f.r;i++)for(let j=0;j<f.c;j++)d+=`<circle cx="${(px+dx*(j+.5)).toFixed(2)}" cy="${(py+dy*(i+.5)).toFixed(2)}" r="${r.toFixed(2)}"/>`;
   return`<svg class="pic${faded?" off":""}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(vessel)}"><title>${esc(vessel)}</title><rect x=".6" y=".6" width="${W-1.2}" height="${H-1.2}" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.1"/><g fill="currentColor">${d}</g></svg>`}
-function expPhase(E){const ps=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout&&(c.status==="active"||c.status==="planned"));const rem=ps.flatMap(nextRem);return rem.some(r=>r.kind!=="Harvest")?"act":"harv"}
+function endExp(E){const pa=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout&&(c.status==="active"||c.status==="planned"));
+  openSheet(`End ${E.name}?`,`<p class="note">${pa.length?`Its ${pa.length} open container${pa.length===1?"":"s"} end${pa.length===1?"s":""} and it`:"It"} moves to Completed. Everything stays in the experiment.</p>`,()=>{pa.forEach(c=>endCulture(c,{note:"Experiment ended"}));const E2=clone(S.exps[E.id]||E);E2.status="done";save("exps",E2);toast("Experiment ended ✦")},"End experiment")}
+function expPhase(E){const ps=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout&&(c.status==="active"||c.status==="planned"));const now=Date.now();if(ps.some(P=>(P.treatments||[]).some(T=>{if(T.done)return false;const r=(P.reminders||[]).find(x=>x.id==="t_"+T.id);return r?!r.done:(T.at||0)>now})))return"act";const rem=ps.flatMap(nextRem);return rem.some(r=>r.kind!=="Harvest")?"act":"harv"}
 function seedMissed(E){const ps=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout&&c.status!=="tpl");return ps.length>0&&ps.every(c=>c.status==="planned")&&ps.some(c=>c.seededAt&&c.seededAt<sod(Date.now()))}
 const RST=[["exp","Exported"],["imp","Imported"],["proc","Processed"],["ana","Analysed"]],RSTN=Object.fromEntries(RST);
 function runChip(E){const r=E.run;return r&&r.st?`<span class="rchip" data-rs="${r.st}">Run: ${RSTN[r.st]}${r.ids?` (${esc(r.ids)})`:""}</span>`:""}
@@ -1426,7 +1446,7 @@ function runRow(E){const r=E.run||{},i=RST.findIndex(x=>x[0]===r.st);return`<div
 function setRun(E,patch){E.run=Object.assign({},E.run||{},patch,{at:Date.now()});if(!E.run.st&&!E.run.ids)delete E.run;save("exps",E)}
 function expCard(E){const ps=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout&&c.status!=="tpl"),st=expStatus(E),rem=st==="planning"||st==="done"?[]:ps.filter(c=>c.status!=="ended").flatMap(nextRem).sort((a,b)=>a.d-b.d);
   const ph=st==="running"?expPhase(E):"";return`<div role="button" tabindex="0" class="ecard" data-st="${st}"${ph?` data-ph="${ph}"`:""} data-act="openExp" data-exp="${E.id}" data-sid="${E.id}"><span class="grip egrip" data-grip aria-label="Drag to reorder">⠿</span><span class="eq"><button type="button" class="btn ghost sm" data-act="qDoc" data-exp="${E.id}" aria-label="Download protocol for ${esc(E.name)}">Protocol ⤓</button><button type="button" class="btn ghost sm" data-act="qRun" data-exp="${E.id}" aria-label="Export ${esc(E.name)} for Hehe.. Run">Run ⤓</button></span>${(()=>{const tg=sortTags(E.tags||[]),pill=`<span class="spill" data-st="${st}"${ph?` data-ph="${ph}"`:""}>${ph==="harv"?"Harvest next":STL[st]}</span>`,lns=[...new Set(ps.flatMap(plateLines))].map(id=>S.lines[id]).filter(Boolean).map(L=>L.name);
-    return`${ps.length?`<span class="picons">${ps.slice().sort((a,b)=>(a.label||"").localeCompare(b.label||"",undefined,{numeric:true})).map(P=>plateIcon(P.vessel,P.status==="ended"&&st!=="done")).join("")}</span>`:""}<span class="l1 e1">${tg.length?tagSet([tg[0]]):""}<b class="${tg.length?"enm":""}">${esc(E.name)}</b>${pill}</span>${tg.length>1?`<span class="l1">${tagSet(tg.slice(1))}</span>`:""}${lns.length?`<span class="elines">${lns.map(esc).join(" · ")}</span>`:""}`})()}
+    return`${ps.length?`<span class="picons">${ps.slice().sort((a,b)=>(a.label||"").localeCompare(b.label||"",undefined,{numeric:true})).map(P=>plateIcon(P.vessel,P.status==="ended"&&st!=="done")).join("")}</span>`:""}<span class="l1 e1">${tg.length?tagSet([tg[0]]):""}<b class="${tg.length?"enm":""}">${esc(E.name)}</b>${pill}</span>${tg.length>1?`<span class="l1">${tagSet(tg.slice(1))}</span>`:""}${(()=>{const an=(E.vivo||[]).map(a=>[a.species,a.strain].filter(Boolean).join(" ")).filter(Boolean),all=lns.concat(an);return all.length?`<span class="elines">${all.map(esc).join(" · ")}</span>`:""})()}`})()}
     <span class="sub">${st==="planning"?(seedMissed(E)?`<span class="warnc">Seed date not set</span>`:E.seedAt?`seed ${sdd(E.seedAt)}`:""):""}${rem.length&&!seedMissed(E)?`${st==="planning"?" · ":""}next: ${esc(rem[0].t||rem[0].kind)} ${sdd(rem[0].d)}`:""}${runChip(E)}</span></div>`}
 function renderPlates(){renderPlates0();tlInit($("tab-plates"))}
 document.addEventListener("change",e=>{const t=e.target;if(!t.matches||!t.matches("[data-runids]"))return;const E=S.exps[openExp];if(!E)return;setRun(E,{ids:t.value.trim()});t.blur();renderPlates()});
@@ -1462,14 +1482,14 @@ function renderPlates0(){
   const srcTxt=E&&(E.srcs||[]).length?E.srcs.map(s=>{const L=S.lines[s.lineId],F=S.cultures[s.flaskId];return`${L?esc(L.name):"?"}${F?` ← ${esc(F.label||F.vessel)} ${pTxt(F)}`:""}`}).join(" · "):"";
   const st=E&&!E.tplOf?expStatus(E):null;
   let h=`<div class="row"><button type="button" class="btn ghost sm" data-act="expList">‹ All experiments</button></div>`;
-  h+=`<div class="block thick">${E?`<div class="bh"><div class="etitle">${tagSet(E.tags)}<h3>${esc(E.name)}${st?(()=>{const ph=st==="running"?expPhase(E):"";return` <span class="spill" data-st="${st}"${ph?` data-ph="${ph}"`:""}>${ph==="harv"?"Harvest next":STL[st]}</span>`})():""}</h3></div><span class="row" style="gap:8px"><span class="sub">${ps.length} plate${ps.length===1?"":"s"}</span>${E.tplOf?"":`<select class="menu" data-emenu aria-label="Experiment actions"><option value="">⋯</option><option value="run">Export for Hehe.. Run</option><option value="doc">Export protocol (Word)</option><option value="tpl">Save as template</option><option value="dup">Duplicate</option><option value="del">Delete</option></select>`}</span></div>
-      <div class="row"><button class="btn sm solid" data-act="newPlate" data-exp="${E.id}">+ Plate</button><button class="btn sm" data-act="expEdit">Edit</button><button class="btn sm" data-act="expDoc">Protocol ⤓</button><button class="btn sm" data-act="expRun">Hehe.. Run ⤓</button>
-      </div>${E.tplOf?"":runRow(E)}
+  h+=`<div class="block thick">${E?`<div class="bh"><div class="etitle">${tagSet(E.tags)}<h3>${esc(E.name)}${st?(()=>{const ph=st==="running"?expPhase(E):"";return` <span class="spill" data-st="${st}"${ph?` data-ph="${ph}"`:""}>${ph==="harv"?"Harvest next":STL[st]}</span>`})():""}</h3></div><span class="row" style="gap:8px"><span class="sub">${ps.length} container${ps.length===1?"":"s"}</span>${E.tplOf?"":`<select class="menu" data-emenu aria-label="Experiment actions"><option value="">⋯</option><option value="edit">Edit</option><option value="run">Export for Hehe.. Run</option><option value="doc">Export protocol (Word)</option><option value="tpl">Save as template</option><option value="dup">Duplicate</option>${st!=="done"?`<option value="end">End experiment</option>`:""}<option value="del">Delete</option></select>`}</span></div>
+      <div class="row"><button class="btn sm solid" data-act="newPlate" data-exp="${E.id}">+ Container</button><button class="btn sm" data-act="expEdit">Edit</button><button class="btn sm" data-act="expDoc">Protocol ⤓</button><button class="btn sm" data-act="expRun">Hehe.. Run ⤓</button>
+      </div>
       ${!E.tplOf&&seedMissed(E)?`<div class="callout" style="border-color:var(--warn)!important;background:color-mix(in srgb,var(--warn) 8%,var(--bg))!important"><b style="color:var(--warn)!important">Seed date not set</b><p class="note" style="margin:0">The planned seeding (${sd(E.seedAt||Date.now())}) has passed, so its actions are off the schedule. Pick a new seeding date and everything moves with it.</p><div class="row"><button class="btn sm solid" data-act="expEdit" style="background:var(--warn);border-color:var(--warn);color:#fff">Set seeding date</button></div></div>`:""}
       ${E.tplOf?`<div class="callout"><b>Template draft</b><p class="note" style="margin:4px 0 8px">Changes here only go into the template. Nothing is scheduled. Dates count from the planned seeding.</p><div class="row"><button class="btn sm solid" data-act="tplSave">Save template</button><button class="btn sm ghost" data-act="tplDiscard">Discard</button></div></div>`:""}
       ${E&&!E.tplOf&&ps.some(c=>c.status==="planned")?(()=>{const h=planHost(E.id);if(h){const pl=h.plan,fl=(pl.srcs||[h.id]).map(id=>S.cultures[id]).filter(Boolean);return`<div class="callout pplan"><b>Passage plan</b><span class="note">${fl.map(F=>esc(srcName(F))).join(" + ")}${fl.length>1?" (pooled)":""} → ${sd(pl.at)}</span><div class="row"><button class="btn sm solid" data-act="startPlan" data-id="${h.id}">Start passage</button><button class="btn sm ghost" data-act="planP" data-id="${h.id}">Edit plan</button></div></div>`}
         const fl=(E.srcs||[]).map(s=>S.cultures[s.flaskId]).filter(F=>F&&F.status==="active");return fl.length?`<div class="callout pplan"><b>Passage plan</b><span class="note">${fl.map(F=>esc(srcName(F))).join(", ")} → seed ${sd(E.seedAt)}</span><div class="row"><button class="btn sm solid" data-act="expToSeed">Open in Seed</button><button class="btn sm ghost" data-act="planExp" data-id="${fl[0].id}" data-exp="${E.id}">Edit plan</button></div></div>`:`<p class="note">Tip: pick the flask you'll passage under Edit → Cells used, or plan it from a flask's ⋯ → Plan passage.</p>`})():""}
-      ${E&&ps.length?expCellsTxt(E,ps):srcTxt?`<p class="sub">Cells: ${srcTxt}</p>`:""}${E.notes?`<p class="pre">${esc(E.notes)}</p>`:""}`:`<h3>Plates without an experiment</h3><div class="row"><button class="btn sm solid" data-act="newPlate" data-exp="_loose">+ Plate</button></div>`}
+      ${E&&ps.length?expCellsTxt(E,ps):srcTxt?`<p class="sub">Cells: ${srcTxt}</p>`:""}${E?vivoTxt(E):""}${E.notes?`<p class="pre">${esc(E.notes)}</p>`:""}`:`<h3>Plates without an experiment</h3><div class="row"><button class="btn sm solid" data-act="newPlate" data-exp="_loose">+ Container</button></div>`}
     ${E&&ps.length?`<h2>Timeline</h2>${timelineHTML(ps)}`:""}
     ${E&&ps.length?(actView==="list"?treatSection(ps,true).replace('<h2>Actions · whole experiment</h2>','<div class="bh"><h2 style="margin:0">Actions · whole experiment</h2><div class="seg mini-seg" style="width:auto"><button type="button" data-actv="tl" aria-pressed="false">Timeline</button><button type="button" data-actv="list" aria-pressed="true">List</button></div></div>'):actTimeline(E,ps.filter(c=>c.status!=="tpl"))):""}
     <h2>Plates</h2>
@@ -1500,7 +1520,7 @@ function photoSheet(C){const ph=C.photos||[];
 $("tab-plates").addEventListener("change",e=>{const t=e.target;
   if(t.id==="expPick"){openExp=t.value;ls.set("openExp",openExp);openPlate=null;selW.clear();editing=false;renderPlates();return}
   if(t.dataset.emenu!==undefined){const a=t.value;t.value="";const E=S.exps[openExp];if(!E)return;
-    if(a==="edit")expForm(E);else if(a==="doc")exportProtocol(E);else if(a==="run")exportRun(E);else if(a==="tpl")saveExpTemplate(E);else if(a==="dup")dupExp(E);else if(a.startsWith("st:")){const E2=clone(E);E2.status=a.slice(3);save("exps",E2);toast("Status updated")}else if(a==="del"){const pls=Object.values(S.cultures).filter(c=>c.expId===E.id);openSheet(`Delete ${E.name}?`,`<p class="note">This deletes the experiment and its ${pls.length} plate${pls.length===1?"":"s"}, with their layouts, actions, harvests and photos. It can't be undone.</p>`,()=>{pls.forEach(c=>{const ph=c.photos||[];remove("cultures",c.id);if(ASSETS)ph.forEach(p=>ASSETS.delete(p.id).catch(()=>{}))});Object.values(S.cultures).filter(c=>c.plan&&(c.plan.exps||[]).includes(E.id)).forEach(c=>{const c2=clone(c);c2.plan.exps=c2.plan.exps.filter(x=>x!==E.id);save("cultures",c2)});remove("exps",E.id);openExp="";expView="list";ls.set("expView","list");toast("Experiment deleted")},"Delete experiment")}return}
+    if(a==="edit")expForm(E);else if(a==="end")endExp(E);else if(a==="doc")exportProtocol(E);else if(a==="run")exportRun(E);else if(a==="tpl")saveExpTemplate(E);else if(a==="dup")dupExp(E);else if(a.startsWith("st:")){const E2=clone(E);E2.status=a.slice(3);save("exps",E2);toast("Status updated")}else if(a==="del"){const pls=Object.values(S.cultures).filter(c=>c.expId===E.id);openSheet(`Delete ${E.name}?`,`<p class="note">This deletes the experiment and its ${pls.length} plate${pls.length===1?"":"s"}, with their layouts, actions, harvests and photos. It can't be undone.</p>`,()=>{pls.forEach(c=>{const ph=c.photos||[];remove("cultures",c.id);if(ASSETS)ph.forEach(p=>ASSETS.delete(p.id).catch(()=>{}))});Object.values(S.cultures).filter(c=>c.plan&&(c.plan.exps||[]).includes(E.id)).forEach(c=>{const c2=clone(c);c2.plan.exps=c2.plan.exps.filter(x=>x!==E.id);save("cultures",c2)});remove("exps",E.id);openExp="";expView="list";ls.set("expView","list");toast("Experiment deleted")},"Delete experiment")}return}
   if(t.dataset.tdone){const E=S.exps[openExp],sc=E?Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout):[],g=treatGroups(sc).find(x=>x.T.id===t.dataset.tdone);if(g)setActDone(g.T,g.plates,t.checked);t.blur();renderPlates();return}
   if(t.dataset.tmenu!==undefined&&!S.cultures[openPlate]&&S.exps[openExp]){const a=t.value;t.value="";const E=S.exps[openExp],sc=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout&&c.status!=="ended"),g=treatGroups(sc).find(x=>x.T.id===t.dataset.tmenu);if(!g)return;
     if(a==="edit")treatForm(sc,g.T,g.plates.map(p=>p.id));else if(a==="dup"){const c=clone(g.T);c.id=rid();delete c.grp;c.name=(c.name+" (copy)").slice(0,50);treatForm(sc,c,g.plates.map(p=>p.id))}
@@ -1565,7 +1585,7 @@ function treatEditor({title,T,getConds,getUnits,getLabels,perWell,tplMode,onSave
   delete T.reagents;delete T.treated;delete T.over;T.types.forEach(ty=>{ty.over=ty.over||{};if(!ty.reagents.length)ty.reagents.push({name:"",stock:"",su:"mg/mL",tu:"mg/mL",target:""})});
   const tpls=S.settings.templates||[],closed=new Set();
   const volNote=()=>{const fv=num(T.finalVol),tv=num(T.vol);return fv>0&&tv>0?(tv<fv?`Each well: ${vol(tv)} treatment + ${vol(fv-tv)} ${T.topup||"medium"} = ${vol(fv)}.`:tv>fv?"The treatment volume is bigger than the final volume.":`Each well gets ${vol(fv)} of treatment medium.`):""};
-  const mapRel=()=>{if(T.rel&&T.rel.from!=="seed"&&!(anchors||[]).some(a=>a.id===T.rel.from)){const a=(anchors||[]).find(x=>x.name===T.rel.fromName);T.rel.from=a?a.id:"seed"}};
+  const mapRel=()=>{if(T.rel&&T.rel.from!=="seed"&&!(anchors||[]).some(a=>a.id===T.rel.from&&a.id!==T.id)){const a=(anchors||[]).find(x=>x.id!==T.id&&x.name===T.rel.fromName);T.rel.from=a?a.id:"seed";if(!a)delete T.rel.fromName}};mapRel();
   const draw=()=>{$("sheetForm").querySelectorAll("details[data-tyd]").forEach(d=>{if(d.open)closed.delete(d.dataset.tyd);else closed.add(d.dataset.tyd)});
     const conds=getConds(),labs=getLabels(),units=getUnits(),relOn=!!T.rel,lab=T.basis==="mix"?"Target in mix":"Target in well",tr=isTreat(T),multi=T.types.length>1;
     const tyHTML=(ty,k)=>{const R=ty.reagents,trn=new Set(ty.treated||conds.map(c=>c.name)),tl=new Set(ty.labels||[]),rows=typeRows(units,ty);
@@ -2695,7 +2715,7 @@ function runData(E){const iso=t=>t?new Date(t).toISOString():null;
     const harvests=(P.harvests||[]).map(Hv=>({at:iso(harvestAt(P,Hv)),note:Hv.note||"",what:Hv.kind||Hv.what||null}));
     return{id:P.id,label:pl,vessel:P.vessel,rows:f.r||null,cols:f.c||null,status:P.status,seededAt:iso(P.seededAt),
       conditions:gs.map(g=>({name:g.name,short:abbr(g.name),wells:Object.keys(W).filter(w=>W[w]===g.id)})),labels:mk.map(m=>({name:m.name,wells:m.wells||[]})),wells,actions,harvests}});
-  return{format:"hehe-cells/experiment",version:1,exportedAt:new Date().toISOString(),app:"Hehe.. Cells",
+  return{format:"hehe-cells/experiment",version:1,exportedAt:new Date().toISOString(),app:"Hehe.. Cells",animals:(E.vivo||[]).map(a=>({species:a.species||null,strain:a.strain||null,sex:a.sex||null,age:a.age||null,n:a.n===""||a.n==null?null:num(a.n),details:a.det||null})),
     experiment:{id:E.id,name:E.name,tags:sortTags(E.tags||[]),notes:E.notes||"",status:expStatus(E),seedAt:iso(E.seedAt)},
     cellLines:[...lineIds].map(id=>{const L=S.lines[id]||{};return{id,name:L.name||"",project:L.project||null,tags:L.tags||[]}}),plates,samples}}
 function exportRun(E){if(!E)return;const d=runData(E);if(!d.plates.length){toast("Add a plate with a layout first.");return}
@@ -2756,7 +2776,7 @@ function freezeForm(pre={}){const bs=boxesSorted();if(!bs.length){toast("Add a b
     <label class="full">What<select name="lineId" class="txt">${linesSorted().map(L=>`<option value="${L.id}"${L.id===(pre.lineId||last.lineId)?" selected":""}>${esc(L.name)}</option>`).join("")}<option value="__other"${!linesSorted().length?" selected":""}>Other item…</option></select></label>
     <label class="full" data-oname${linesSorted().length?" hidden":""}>Name<input name="name" type="text" maxlength="50" placeholder="e.g. Plasmid, serum aliquot"></label>
     ${SF("Passage","passage",pre.passage??"","number","","")}${SF("Vials","n",pre.n||1,"number")}
-    ${SF("Cells per vial","cells",last.cells?last.cells/1e6:"","number","M cells","")}<label>Frozen on<input name="at" type="date" value="${iso(pre.at||Date.now())}"></label>
+    ${SF("Cells per vial","cells",pre.cells?+(pre.cells/1e6).toPrecision(3):last.cells?last.cells/1e6:"","number","M cells","")}<label>Frozen on<input name="at" type="date" value="${iso(pre.at||Date.now())}"></label>
     ${SF("Freezing medium (optional)","medium",last.medium||"","text","","full")}
     <label class="full">Box<select name="boxId" class="txt">${bs.map(B=>`<option value="${B.id}"${B.id===bId?" selected":""}>${esc((B.place?B.place+" › ":"")+B.name)} (${freeSlots(B).length} free)</option>`).join("")}</select></label>
     <label class="full">Start at<input name="pos" type="text" maxlength="3" value="${esc(pre.pos||freeSlots(B0)[0]||"")}" style="text-transform:uppercase"></label>
@@ -2766,7 +2786,7 @@ function freezeForm(pre={}){const bs=boxesSorted();if(!bs.length){toast("Add a b
     const other=fd.lineId==="__other";if(other&&!fd.name.trim()){toast("Name the item.");return false}
     const at=fd.at?new Date(fd.at+"T12:00").getTime():Date.now(),c=num(fd.cells)*1e6;
     slots.forEach(p=>save("vials",{id:rid(),boxId:B.id,pos:p,kind:other?"other":"cells",lineId:other?"":fd.lineId,name:other?fd.name.trim():"",passage:fd.passage===""?"":num(fd.passage),cells:c>0?c:0,frozenAt:at,medium:fd.medium.trim(),note:fd.note.trim(),status:"in",created:Date.now()}));
-    ls.set("lastFreeze",{boxId:B.id,lineId:other?"":fd.lineId,cells:c>0?c:0,medium:fd.medium.trim()});toast(`${n} vial${n>1?"s":""} in ${B.name} · ${slots[0]}${n>1?"–"+slots[slots.length-1]:""} ❄`)},"Save");
+    ls.set("lastFreeze",{boxId:B.id,lineId:other?"":fd.lineId,cells:c>0?c:0,medium:fd.medium.trim()});toast(`${n} vial${n>1?"s":""} in ${B.name} · ${slots[0]}${n>1?"–"+slots[slots.length-1]:""} ❄`);if(pre.then)setTimeout(pre.then,300)},"Save");
   const f=$("sheetForm"),upd=()=>{const B=S.boxes[f.boxId.value],n=Math.max(1,Math.round(num(f.n.value)||1)),pos=f.pos.value.trim().toUpperCase(),sl=B?freeSlots(B,posIds(B).includes(pos)?pos:posIds(B)[0]).slice(0,n):[];
     f.querySelector("[data-fslots]").textContent=sl.length<n?`Not enough free slots (${sl.length}).`:`Goes into ${sl.join(", ")}.`};
   f.oninput=upd;f.onchange=e=>{if(e.target.name==="lineId")f.querySelector("[data-oname]").hidden=e.target.value!=="__other";if(e.target.name==="boxId"){const B=S.boxes[e.target.value];f.pos.value=freeSlots(B)[0]||""}upd()};upd()}
@@ -2834,7 +2854,10 @@ function heheDivide(m){if(m.dataset.div)return;m.dataset.div=1;const inner=masco
   m.querySelector(".dvz").animate([{offset:0,transform:"translate(0px,0px) scale(1)"},{offset:.58,transform:"translate(0px,0px) scale(1)"},{offset:.62,transform:"translate(0px,0px) scale(1.04)",easing:"ease-in"},{offset:.7,transform:"translate(0px,0px) scale(1)",easing:"cubic-bezier(.5,0,.2,1)"},{offset:.86,transform:"translate(-20.8px,-23.6px) scale(2.4)"},{offset:1,transform:"translate(-20.8px,-23.6px) scale(2.4)"}],{duration:D,fill:"forwards"});
   setTimeout(()=>{m.innerHTML=mascot(sz,"happy");delete m.dataset.div;m.classList.remove("bounce");void m.offsetWidth;m.classList.add("bounce")},D+30)}
 
-let FIXED0=false;function renderData(){if(S.ready&&!FIXED0){FIXED0=true;setTimeout(fixFlaskNames,800)}
+function fixRels(){Object.values(S.cultures).forEach(P=>{if(P.status==="ended"||!(P.treatments||[]).some(T=>T.rel))return;const P2=clone(P),b=JSON.stringify(P2.treatments);resolveTimes(P2);if(JSON.stringify(P2.treatments)!==b)save("cultures",regen(P2))})}
+try{if(localStorage.getItem("rxpw")==="1")document.documentElement.classList.add("rxpw")}catch(e){}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-rxpw]");if(!b)return;e.preventDefault();e.stopPropagation();const on=b.dataset.rxpw==="1";document.documentElement.classList.toggle("rxpw",on);try{localStorage.setItem("rxpw",on?"1":"0")}catch(x){}},true);
+let FIXED0=false;function renderData(){if(S.ready&&!FIXED0){FIXED0=true;setTimeout(fixFlaskNames,800);setTimeout(fixRels,950)}
   const ae=document.activeElement,typing=ae&&ae.matches&&ae.matches("input,select,textarea")&&!ae.matches("select.menu");
   renderToday();renderCultures();
   if(!(typing&&$("tab-plates").contains(ae)))renderPlates();
