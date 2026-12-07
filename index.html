@@ -331,6 +331,7 @@ details.lineblk .lt{flex:1;min-width:0}details.lineblk .lt b{font-size:16px}deta
 .rxall tr.tyrow th{background:var(--tint);color:var(--hi);text-align:left;font-size:12px}.rxall tr.rhead th{font-size:11px;color:var(--muted);background:var(--field)}
 .rxall small.cv{display:none}.rxall.conv small.cv{display:block;font:400 10px var(--sans);color:var(--muted);white-space:nowrap;margin-top:2px}
 .rxtog{font-size:12px}
+.lgcols{display:flex;flex-direction:column;gap:8px}.lgcol{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.lgcol>span:first-child{min-width:90px;font-size:14px}.shp .swb{width:24px;height:24px}
 .ptabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);padding-bottom:6px}.ptabs button{font:500 12px var(--sans);padding:5px 9px;border:1px solid var(--line-strong);border-radius:14px;background:var(--bg);color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;gap:5px}.ptabs button[aria-pressed="true"]{background:var(--hi);color:var(--hi-fg);border-color:var(--hi)}.ptabs .padd{border-style:dashed;color:var(--muted)}
 .lk{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c1);vertical-align:-1px;margin-right:4px}.lk[data-k="label"]{border-radius:2px;background:none;border:1.5px dashed currentColor}
 html[data-rxm="pw"] .rxv:not(.rxp),html[data-rxm="tot"] .rxv:not(.rxo),html:not([data-rxm="pw"]):not([data-rxm="tot"]) .rxv:not(.rxc){display:none}
@@ -582,7 +583,7 @@ details.setsec:nth-of-type(4n+1) h2::before{background:var(--pk)}details.setsec:
 <div id="toast" hidden></div>
 
 <script id="app">
-const APPV="2.7.0",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
+const APPV="2.7.1",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
 let SRC0="";try{const d=document.documentElement.cloneNode(true);d.querySelectorAll("script:not(#app),meta[http-equiv]").forEach(x=>x.remove());SRC0="<!doctype html>\n"+d.outerHTML}catch(e){}
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -651,7 +652,9 @@ const pick=(kind,pref)=>{const l=vlist(kind,pref);return l.includes(pref)?pref:l
 const UNITS={"mg/mL":["m",1e6],"µg/µL":["m",1e6],"µg/mL":["m",1e3],"ng/µL":["m",1e3],"ng/mL":["m",1],"pg/mL":["m",1e-3],"M":["mol",1e9],"mM":["mol",1e6],"µM":["mol",1e3],"nM":["mol",1],"pM":["mol",1e-3],"×":["x",1],"%":["p",1],
   "mg":["am",1e6],"µg":["am",1e3],"ng":["am",1],"pg":["am",1e-3],"µmol":["amol",1e3],"nmol":["amol",1],"pmol":["amol",1e-3],"µL":["av",1e-3],"mL":["av",1]};
 const UL=Object.keys(UNITS).filter(k=>!UNITS[k][0].startsWith("a")),UT=Object.keys(UNITS);
-const TPAL=[7,8,9,10,11,12,1,2,3],CSEQ=[1,4,2,5,3,6];
+const TPAL=[7,8,9,10,11,12,1,2,3],CSEQ=[1,4,2,5,3,6],SHALL=[1,2,3,4,5,6,7,8,9,10,11,12],SHHEX={1:"#efe8fb",2:"#d9c9f4",3:"#bba2ea",4:"#9877da",5:"#7550c2",6:"#53309a",7:"#f7b6cf",8:"#ffcf9e",9:"#f3dc80",10:"#b7e3a8",11:"#a7dcd6",12:"#b3cdf5"};
+const shPick=(nm,cur)=>`<span class="tsw shp"><input type="hidden" name="${nm}" value="${cur}">${SHALL.map(k=>`<button type="button" class="swb sm${k===+cur?" on":""}" data-sh="${k}" data-pick="${k}" aria-label="Colour ${k}"></button>`).join("")}</span>`;
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-pick]");if(!b)return;const w=b.closest(".shp");if(!w)return;e.preventDefault();w.querySelector("input").value=b.dataset.pick;w.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))},true);
 const AKINDS=["Treatment","Imaging","PrestoBlue / assay","Other"],isTreat=T=>!T.kind||T.kind==="Treatment",STL={planning:"Planning",running:"In progress",done:"Completed"};
 function reagVol(stock,su,target,tu,total,mw){const a=UNITS[su],b=UNITS[tu];if(String(target??"").trim()==="")return 0;if(!b)return NaN;const t=num(target)*b[1];if(b[0]==="av")return t;if(!a)return NaN;
   let s=num(stock)*a[1],fa=a[0];if(!(s>0))return NaN;const M=num(mw);
@@ -1238,26 +1241,27 @@ function wellLabels(C,w){const{lg,gv}=LG(C),v=gv[w]||{};return lg.flatMap(g=>{co
 function wellGroups(C,w){const{lg,gv}=LG(C),v=gv[w]||{},o={};lg.forEach(g=>{const it=v[g.id]&&g.items.find(i=>i.id===v[g.id]);if(it)o[g.name]=it.name});return o}
 function marksOf(C,gid){const{lg,gv}=LG(C),g=lg.find(x=>x.id===gid);if(!g)return[];return g.items.map(it=>({id:it.id,name:it.name,dens:it.dens,wells:Object.keys(gv).filter(w=>gv[w][g.id]===it.id)})).filter(m=>m.wells.length)}
 function lgItems(C,gid){const{lg,gv}=LG(C),g=lg.find(x=>x.id===gid);if(!g)return[];const cnt={};Object.values(gv).forEach(v=>{if(v[gid])cnt[v[gid]]=(cnt[v[gid]]||0)+1});
-  return g.items.map((it,i)=>({key:it.id,name:it.name+(num(it.dens)>0?` · ${cells(num(it.dens))}/well`:""),ab:abbr(it.name),n:cnt[it.id]||0,sh:g.kind==="cond"?CSEQ[i%CSEQ.length]:null}))}
+  return g.items.map((it,i)=>({key:it.id,name:it.name+(num(it.dens)>0?` · ${cells(num(it.dens))}/well`:""),ab:abbr(it.name),n:cnt[it.id]||0,sh:g.kind==="cond"?it.sh||CSEQ[i%CSEQ.length]:null}))}
 function dispG(C,ed){const{lg}=LG(C),Lo=C.layout||{};let col=Lo.colorBy&&lg.some(g=>g.id===Lo.colorBy&&g.kind==="cond")?Lo.colorBy:"conds",box=Lo.boxBy&&lg.some(g=>g.id===Lo.boxBy&&g.kind==="label")?Lo.boxBy:(lg.find(g=>g.kind==="label")||{}).id||null;
   if(ed&&String(pmode).startsWith("g:")){const g=lg.find(x=>"g:"+x.id===pmode);if(g){if(g.kind==="cond")col=g.id;else box=g.id}}else if(ed&&pmode==="cond")col="conds";return{col,box}}
 const LGHEX=["#f7b6cf","#ffcf9e","#f3dc80","#b7e3a8","#a7dcd6","#b3cdf5"];
 function fixLG(){Object.values(S.cultures).forEach(P=>{if(P.layout&&P.layout.marks){const P2=clone(P);lgFix(P2.layout);save("cultures",P2)}})}
 function lgForm(C,g){const isNew=!g;g=g||{name:"",kind:"cond"};
-  openSheet(isNew?"New label":"Edit label",`${SF("Label name","name",g.name,"text","","full")}<label class="full">Show as<select name="kind" class="txt"><option value="cond"${g.kind==="cond"?" selected":""}>Colour (like conditions)</option><option value="label"${g.kind==="label"?" selected":""}>Box (like groups)</option></select></label><p class="note">e.g. "Stain groups", "Cell number". Each well can have one of each label.</p>`,
+  openSheet(isNew?"New label":"Edit label",`${SF("Label name","name",g.name,"text","","full")}<label class="full">Show as<select name="kind" class="txt"><option value="cond"${g.kind==="cond"?" selected":""}>Colour (like conditions)</option><option value="label"${g.kind==="label"?" selected":""}>Box (like groups)</option></select></label><p class="note">e.g. "Stain groups", "Cell number". Each well can have one of each label.</p>${!isNew&&g.kind==="cond"&&g.items.length?`<div class="lgcols"><span class="sub">Colours</span>${g.items.map((it,i)=>`<div class="lgcol"><span>${esc(it.name)}</span>${shPick("sh_"+it.id,it.sh||CSEQ[i%CSEQ.length])}</div>`).join("")}</div>`:""}`,
   fd=>{const nm=fd.name.trim();if(!nm){toast("Name the label.");return false}const C2=clone(C);lgFix(C2.layout);
-    if(isNew){const id="g"+rid();C2.layout.lg.push({id,name:nm,kind:fd.kind,items:[]});pmode="g:"+id;ls.set("pmode",pmode)}else{const g2=C2.layout.lg.find(x=>x.id===g.id);g2.name=nm;g2.kind=fd.kind}save("cultures",C2)},
+    if(isNew){const id="g"+rid();C2.layout.lg.push({id,name:nm,kind:fd.kind,items:[]});pmode="g:"+id;ls.set("pmode",pmode)}else{const g2=C2.layout.lg.find(x=>x.id===g.id);g2.name=nm;g2.kind=fd.kind;g2.items.forEach(it=>{const v=+fd["sh_"+it.id];if(v)it.sh=v})}save("cultures",C2)},
   "Save",isNew?"":`<button type="button" class="btn danger" data-dlg style="margin-left:auto">Delete label</button>`);
   $("sheetForm").onclick=ev=>{if(ev.target.closest("[data-dlg]")){const C2=clone(C);lgFix(C2.layout);C2.layout.lg=C2.layout.lg.filter(x=>x.id!==g.id);Object.values(C2.layout.gv).forEach(v=>delete v[g.id]);pmode="cond";ls.set("pmode",pmode);save("cultures",C2);closeSheet()}}}
 function itemForm(C,gid,it){const isNew=!it;it=it||{name:""};const g=LG(C).lg.find(x=>x.id===gid);if(!g)return;
-  openSheet(isNew?`New ${g.name}`:`Edit ${it.name}`,`${SF("Name","name",it.name,"text","","full")}${SF("Seeding density for these wells (optional)","dens",it.dens?shw(it.dens,1e3):"","number","k cells/well","full")}${isNew&&selW.size?`<p class="note">${selW.size} selected well${selW.size>1?"s":""} get this.</p>`:""}`,
+  const ii0=isNew?g.items.length:g.items.findIndex(x=>x.id===it.id);
+  openSheet(isNew?`New ${g.name}`:`Edit ${it.name}`,`${SF("Name","name",it.name,"text","","full")}${g.kind==="cond"?`<div><span class="sub">Colour</span>${shPick("sh",it.sh||CSEQ[ii0%CSEQ.length])}</div>`:""}${SF("Seeding density for these wells (optional)","dens",it.dens?shw(it.dens,1e3):"","number","k cells/well","full")}${isNew&&selW.size?`<p class="note">${selW.size} selected well${selW.size>1?"s":""} get this.</p>`:""}`,
   fd=>{const nm=fd.name.trim();if(!nm){toast("Name it.");return false}const dv=num(fd.dens)*1e3,C2=clone(C);lgFix(C2.layout);const g2=C2.layout.lg.find(x=>x.id===gid);
-    if(isNew){const id=rid();g2.items.push(Object.assign({id,name:nm},dv>0?{dens:dv}:{}));selW.forEach(w=>{(C2.layout.gv[w]=C2.layout.gv[w]||{})[gid]=id});selW.clear()}
-    else{const I2=g2.items.find(x=>x.id===it.id),old=I2.name;I2.name=nm;if(dv>0)I2.dens=dv;else delete I2.dens;if(old!==nm){const fix=P=>(P.treatments||[]).forEach(T=>(T.types||[]).forEach(ty=>{if(ty.labels)ty.labels=ty.labels.map(x=>x===old?nm:x)}));fix(C2);scopeOf(C).filter(q=>q.id!==C.id).forEach(q=>{const q2=clone(q);fix(q2);save("cultures",q2)})}}save("cultures",C2)},
+    if(isNew){const id=rid();g2.items.push(Object.assign({id,name:nm},dv>0?{dens:dv}:{},g.kind==="cond"&&+fd.sh?{sh:+fd.sh}:{}));selW.forEach(w=>{(C2.layout.gv[w]=C2.layout.gv[w]||{})[gid]=id});selW.clear()}
+    else{const I2=g2.items.find(x=>x.id===it.id),old=I2.name;I2.name=nm;if(g.kind==="cond"&&+fd.sh)I2.sh=+fd.sh;if(dv>0)I2.dens=dv;else delete I2.dens;if(old!==nm){const fix=P=>(P.treatments||[]).forEach(T=>(T.types||[]).forEach(ty=>{if(ty.labels)ty.labels=ty.labels.map(x=>x===old?nm:x)}));fix(C2);scopeOf(C).filter(q=>q.id!==C.id).forEach(q=>{const q2=clone(q);fix(q2);save("cultures",q2)})}}save("cultures",C2)},
   "Save",isNew?"":`<button type="button" class="btn danger" data-ditem style="margin-left:auto">Delete</button>`);
   $("sheetForm").onclick=ev=>{if(ev.target.closest("[data-ditem]")){const C2=clone(C);lgFix(C2.layout);const g2=C2.layout.lg.find(x=>x.id===gid);g2.items=g2.items.filter(x=>x.id!==it.id);Object.values(C2.layout.gv).forEach(v=>{if(v[gid]===it.id)delete v[gid]});save("cultures",C2);closeSheet()}}}
 function condItems(C){const cnt={};Object.values(C.layout.wells||{}).forEach(g=>cnt[g]=(cnt[g]||0)+1);
-  return(C.layout.groups||[]).map((G,i)=>({key:G.id,name:G.name,ab:abbr(G.name),n:cnt[G.id]||0,sh:CSEQ[i%CSEQ.length]}))}
+  return(C.layout.groups||[]).map((G,i)=>({key:G.id,name:G.name,ab:abbr(G.name),n:cnt[G.id]||0,sh:G.sh||CSEQ[i%CSEQ.length]}))}
 function lineItems(C){const Lo=C.layout,keys=[...new Set([...Object.keys(Lo.dens||{}),...Object.values(Lo.lines||{})])],cnt={};
   Object.values(Lo.lines||{}).forEach(l=>cnt[l]=(cnt[l]||0)+1);
   return keys.map(k=>{const L=S.lines[k];return{key:k,name:L?L.name:"No line",ab:abbr(L?L.name:"—"),n:cnt[k]||0,cells:densOf(C,k)}})}
@@ -1607,14 +1611,15 @@ $("tab-plates").addEventListener("click",e=>{const t=e.target;{const v=t.closest
   const c=t.closest("[data-selcol]");if(c)return toggle(ids.filter(x=>x.slice(1)===c.dataset.selcol));
 });
 function groupForm(C,G){const isNew=!G;G=G||{name:""};const pre=S.settings.condPresets||[];
-  openSheet(isNew?"New condition":"Edit condition",`<div class="grid">${SF("Name","name",G.name,"text","","full")}</div>
+  const gi0=isNew?(C.layout.groups||[]).length:(C.layout.groups||[]).findIndex(x=>x.id===G.id);
+  openSheet(isNew?"New condition":"Edit condition",`<div class="grid">${SF("Name","name",G.name,"text","","full")}</div><div><span class="sub">Colour</span>${shPick("sh",G.sh||CSEQ[gi0%CSEQ.length])}</div>
     ${pre.length?`<div><span class="sub">Your conditions</span><div class="row">${pre.map(p=>`<button type="button" class="btn sm ghost" data-preset="${esc(p)}">${esc(p)}</button>`).join("")}</div></div>`:""}
     ${!pre.includes(G.name)?`<label class="check"><input type="checkbox" name="keep"> Add to my condition list</label>`:""}
     ${isNew&&selW.size?`<p class="note">The ${selW.size} selected well${selW.size>1?"s":""} will get this condition.</p>`:""}
     <p class="note">Use the same name on every plate of an experiment so actions match up.</p>`,
   fd=>{const nm=fd.name.trim();if(!nm){toast("Name the condition.");return false}const C2=clone(C);
-    if(isNew){const gid=rid();C2.layout.groups.push({id:gid,name:nm});selW.forEach(w=>C2.layout.wells[w]=gid);selW.clear()}
-    else{const g2=C2.layout.groups.find(x=>x.id===G.id),old=g2.name;g2.name=nm;(C2.treatments||[]).forEach(T0=>{if(old!==nm)[T0,...(T0.types||[])].forEach(T=>{if(T.treated)T.treated=T.treated.map(x=>x===old?nm:x);if(T.over&&T.over[old]){T.over[nm]=T.over[old];delete T.over[old]}})})}
+    if(isNew){const gid=rid();C2.layout.groups.push({id:gid,name:nm,sh:+fd.sh||CSEQ[gi0%CSEQ.length]});selW.forEach(w=>C2.layout.wells[w]=gid);selW.clear()}
+    else{const g2=C2.layout.groups.find(x=>x.id===G.id),old=g2.name;g2.name=nm;if(+fd.sh)g2.sh=+fd.sh;(C2.treatments||[]).forEach(T0=>{if(old!==nm)[T0,...(T0.types||[])].forEach(T=>{if(T.treated)T.treated=T.treated.map(x=>x===old?nm:x);if(T.over&&T.over[old]){T.over[nm]=T.over[old];delete T.over[old]}})})}
     if(fd.keep&&!pre.includes(nm)){S.settings.condPresets=pre.concat(nm);saveSettings(false)}
     C2.wells=usedWells(C2).length;save("cultures",C2)},"Save",isNew?"":`<button type="button" class="btn danger" data-dgroup style="margin-left:auto">Delete condition</button>`);
   $("sheetForm").onclick=ev=>{const pb=ev.target.closest("[data-preset]");if(pb){$("sheetForm").elements.name.value=pb.dataset.preset;return}
@@ -2763,7 +2768,7 @@ function runData(E){const iso=t=>t?new Date(t).toISOString():null;
     const harvests=(P.harvests||[]).map(Hv=>({at:iso(harvestAt(P,Hv)),note:Hv.note||"",what:Hv.kind||Hv.what||null}));
     return{id:P.id,label:pl,vessel:P.vessel,rows:f.r||null,cols:f.c||null,status:P.status,seededAt:iso(P.seededAt),
       conditions:gs.map(g=>({name:g.name,short:abbr(g.name),wells:Object.keys(W).filter(w=>W[w]===g.id)})),labels:mk.map(m=>({name:m.name,wells:m.wells||[]})),wells,actions,harvests}});
-  return{format:"hehe-cells/experiment",version:1,exportedAt:new Date().toISOString(),app:"Hehe.. Cells",labelGroups:(()=>{const m={};ps.forEach(P=>LG(P).lg.forEach(g=>{const o=m[g.name]=m[g.name]||{name:g.name,kind:g.kind,items:[]};g.items.forEach(it=>{if(!o.items.some(x=>x.name===it.name))o.items.push({name:it.name,color:g.kind==="cond"?LGHEX[o.items.length%LGHEX.length]:null})})}));return Object.values(m)})(),animals:(E.vivo||[]).map(a=>({species:a.species||null,strain:a.strain||null,sex:a.sex||null,age:a.age||null,n:a.n===""||a.n==null?null:num(a.n),details:a.det||null})),
+  return{format:"hehe-cells/experiment",version:1,exportedAt:new Date().toISOString(),app:"Hehe.. Cells",labelGroups:(()=>{const m={};ps.forEach(P=>LG(P).lg.forEach(g=>{const o=m[g.name]=m[g.name]||{name:g.name,kind:g.kind,items:[]};g.items.forEach(it=>{if(!o.items.some(x=>x.name===it.name))o.items.push({name:it.name,color:g.kind==="cond"?SHHEX[it.sh||CSEQ[g.items.indexOf(it)%CSEQ.length]]:null})})}));return Object.values(m)})(),animals:(E.vivo||[]).map(a=>({species:a.species||null,strain:a.strain||null,sex:a.sex||null,age:a.age||null,n:a.n===""||a.n==null?null:num(a.n),details:a.det||null})),
     experiment:{id:E.id,name:E.name,tags:sortTags(E.tags||[]),notes:E.notes||"",status:expStatus(E),seedAt:iso(E.seedAt)},
     cellLines:[...lineIds].map(id=>{const L=S.lines[id]||{};return{id,name:L.name||"",project:L.project||null,tags:L.tags||[]}}),plates,samples}}
 function exportRun(E){if(!E)return;const d=runData(E);if(!d.plates.length){toast("Add a plate with a layout first.");return}
