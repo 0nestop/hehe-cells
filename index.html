@@ -584,7 +584,7 @@ details.setsec:nth-of-type(4n+1) h2::before{background:var(--pk)}details.setsec:
 <div id="toast" hidden></div>
 
 <script id="app">
-const APPV="2.7.2",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
+const APPV="2.7.3",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
 let SRC0="";try{const d=document.documentElement.cloneNode(true);d.querySelectorAll("script:not(#app),meta[http-equiv]").forEach(x=>x.remove());SRC0="<!doctype html>\n"+d.outerHTML}catch(e){}
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -1084,8 +1084,8 @@ function cultureForm(C,lineId){const isNew=!C;
   f.seeded.addEventListener("input",upd);upd();
 }
 const MENU={flask:[["passage","Passage now"],["planP","Plan passage"],["photos","Photos"],["log","View log"],["endC","End"],["editC","Edit"]],
-  plate:[["openPlate","Plate map"],["harvNow","Mark harvested"],["photos","Photos"],["log","View log"],["endC","End"],["editC","Edit plate"]],
-  planned:[["openPlate","Plate map"],["editC","Edit"],["delC","Delete"]],ended:[["reopen","Reopen"],["photos","Photos"],["log","View log"],["delC","Delete"]]};
+  plate:[["openPlate","Plate map"],["harvNow","Mark harvested"],["photos","Photos"],["log","View log"],["endC","End"],["editC","Edit plate"],["dupC","Duplicate"]],
+  planned:[["openPlate","Plate map"],["editC","Edit"],["dupC","Duplicate"],["delC","Delete"]],ended:[["reopen","Reopen"],["photos","Photos"],["log","View log"],["dupC","Duplicate"],["delC","Delete"]]};
 function chipsFor(C){const now=Date.now(),k=kindOf(C.vessel),st0=C.status,chips=[];
   if(st0==="active"){const day=Math.round((sod(now)-sod(C.seededAt))/DAY),pct=confNow(C),tgt=S.settings.targetConf||90,ta=confAt(C,tgt),nm=nextMedia(C),rem=nextRem(C);
     chips.push(`<span class="chip">D${day}</span>`);
@@ -1529,7 +1529,7 @@ function renderPlates0(){
 
     if(drafts.length)h+=`<h2>Template drafts</h2><div class="ecards">${drafts.map(E=>`<button type="button" class="ecard" data-act="openExp" data-exp="${E.id}"><span class="l1"><b>${esc(E.name)}</b><span class="spill">template</span></span><span class="sub">Not saved yet</span></button>`).join("")}</div>`;
     el.innerHTML=h;return}
-  const E=S.exps[openExp],ps=(E?Object.values(S.cultures).filter(c=>c.layout&&c.expId===E.id):loose).sort((a,b)=>(a.label||"").localeCompare(b.label||"",undefined,{numeric:true}));
+  const E=S.exps[openExp],ps=(E?Object.values(S.cultures).filter(c=>c.layout&&c.expId===E.id):loose).sort(byHarv);
   if(openPlate!=="none"&&!ps.some(c=>c.id===openPlate))openPlate=ps[0]?ps[0].id:null;
   const srcTxt=E&&(E.srcs||[]).length?E.srcs.map(s=>{const L=S.lines[s.lineId],F=S.cultures[s.flaskId];return`${L?esc(L.name):"?"}${F?` ← ${esc(F.label||F.vessel)} ${pTxt(F)}`:""}`}).join(" · "):"";
   const st=E&&!E.tplOf?expStatus(E):null;
@@ -2000,7 +2000,14 @@ $("tab-settings").addEventListener("click",e=>{const t=e.target,s=S.settings;let
   if(t.closest('[data-sact="resetVessels"]')){Object.values(s.vessels).forEach(o=>{delete o.a;delete o.v;delete o.s});saveSettings()}});
 
 /* ================= actions ================= */
+function dupPlate(P){const P2=clone(P);P2.id=rid();P2.status=P.status==="tpl"?"tpl":"planned";P2.log=[];P2.lastMedia=null;delete P2.endedAt;
+    const m=String(P.label||"").match(/^(.*?)(\d+)$/);P2.label=m?m[1]+(+m[2]+1):(P.label||P.vessel)+" (copy)";
+    P2.harvests=(P2.harvests||[]).map(Hv=>Object.assign(Hv,{id:rid()}));P2.reminders=[];
+    openPlate=P2.id;ls.set("openPlate",P2.id);save("cultures",regen(P2));toast("Duplicated. Adjust its harvest time.")}
+function hvAt(C){if(C.status==="ended")return C.endedAt||0;const r=(C.reminders||[]).filter(x=>x.kind==="Harvest"&&!x.done).sort((a,b)=>a.d-b.d)[0];return r?r.d:Infinity}
+const byHarv=(a,b)=>hvAt(a)-hvAt(b)||(a.label||"").localeCompare(b.label||"",undefined,{numeric:true});
 function doAct(a,id,b){const C=S.cultures[id],L=S.lines[id];
+  if(a==="dupC"&&C&&C.layout)return dupPlate(C);
   if(a==="editLine")return lineForm(L);
   if(a==="addFlask")return cultureForm(null,L.id);
   if(a==="lineUp"||a==="lineDown"){const ls2=linesSorted(),i=ls2.findIndex(x=>x.id===L.id),j=a==="lineUp"?i-1:i+1;if(j<0||j>=ls2.length)return;[ls2[i],ls2[j]]=[ls2[j],ls2[i]];ls2.forEach((x,k)=>{if(x.order!==k){const x2=clone(x);x2.order=k;save("lines",x2)}});return}
@@ -2069,10 +2076,7 @@ document.addEventListener("click",e=>{
   if(a==="toggleEdit"){editing=!editing;selW.clear();renderPlates()}
   else if(a==="editPlate")plateForm(P);
   else if(a==="delPlate")openSheet(`Delete ${cName(P)}?`,`<p class="note">This removes the plate, its layout, treatments and reminders.</p>`,()=>{const ph=P.photos||[];remove("cultures",P.id);openPlate=null;if(ASSETS)ph.forEach(p=>ASSETS.delete(p.id).catch(()=>{}))},"Delete");
-  else if(a==="dupPlate"){const P2=clone(P);P2.id=rid();P2.status=P.status==="tpl"?"tpl":"planned";P2.log=[];P2.lastMedia=null;delete P2.endedAt;
-    const m=String(P.label||"").match(/^(.*?)(\d+)$/);P2.label=m?m[1]+(+m[2]+1):(P.label||P.vessel)+" (copy)";
-    P2.harvests=(P2.harvests||[]).map(Hv=>Object.assign(Hv,{id:rid()}));P2.reminders=[];
-    openPlate=P2.id;ls.set("openPlate",P2.id);save("cultures",regen(P2));toast("Duplicated. Adjust its harvest time.")}
+  else if(a==="dupPlate")dupPlate(P);
   else if(a==="newLG")lgForm(P);
   else if(a==="editLG"&&String(pmode).startsWith("g:"))lgForm(P,LG(P).lg.find(g=>"g:"+g.id===pmode));
   else if(a==="newItem"&&String(pmode).startsWith("g:"))itemForm(P,pmode.slice(2));
