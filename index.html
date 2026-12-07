@@ -333,6 +333,7 @@ details.lineblk .lt{flex:1;min-width:0}details.lineblk .lt b{font-size:16px}deta
 .rxtog{font-size:12px}
 .lgcols{display:flex;flex-direction:column;gap:8px}.lgcol{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.lgcol>span:first-child{min-width:90px;font-size:14px}.shp .swb{width:24px;height:24px}
 .spill[data-st="draft"]{background:none!important;color:var(--muted)!important;border:1px dashed var(--muted)}.ecard[data-st="draft"]{border-left:5px dashed var(--muted)!important}details.exp[data-st="draft"]{border-left:5px dashed var(--muted)!important}.sdot[data-st="draft"]{background:var(--muted)}
+.dsb{background:none;border:1px solid transparent;border-radius:6px;padding:1px 4px;margin:-1px -4px;font:inherit;color:var(--fg);cursor:pointer;text-align:left}.dsb:hover{border-color:var(--line)}.dsb.miss .sub,.dmiss{color:var(--warn)!important;font-weight:600}.dsb.miss{border-color:var(--warn)}.dmiss{font-size:12px}.dmiss .plink{color:var(--warn);border-color:var(--warn)}
 .ptabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);padding-bottom:6px}.ptabs button{font:500 12px var(--sans);padding:5px 9px;border:1px solid var(--line-strong);border-radius:14px;background:var(--bg);color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;gap:5px}.ptabs button[aria-pressed="true"]{background:var(--hi);color:var(--hi-fg);border-color:var(--hi)}.ptabs .padd{border-style:dashed;color:var(--muted)}
 .lk{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c1);vertical-align:-1px;margin-right:4px}.lk[data-k="label"]{border-radius:2px;background:none;border:1.5px dashed currentColor}
 html[data-rxm="pw"] .rxv:not(.rxp),html[data-rxm="tot"] .rxv:not(.rxo),html:not([data-rxm="pw"]):not([data-rxm="tot"]) .rxv:not(.rxc){display:none}
@@ -584,7 +585,7 @@ details.setsec:nth-of-type(4n+1) h2::before{background:var(--pk)}details.setsec:
 <div id="toast" hidden></div>
 
 <script id="app">
-const APPV="2.7.3",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
+const APPV="2.7.4",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
 let SRC0="";try{const d=document.documentElement.cloneNode(true);d.querySelectorAll("script:not(#app),meta[http-equiv]").forEach(x=>x.remove());SRC0="<!doctype html>\n"+d.outerHTML}catch(e){}
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -1429,7 +1430,7 @@ function plateBody(C,E){const ci=condItems(C),li=lineItems(C).concat(E?(E.srcs||
       <button type="button" class="btn sm ghost" data-act="unassign"${selW.size?"":" disabled"}>Clear ${what}</button></div>
       <p class="note" style="font-size:12px">${selW.size?`${selW.size} selected. Tap ${curG?"one":"a "+what} to assign it.`:`Tap wells, a row or a column, then ${curG?"one of "+esc(curG.name):"a "+what}.`}</p></div>`
     :`<div style="display:flex;flex-direction:column;gap:8px">
-      ${E?"":`<div><span class="sub">Cell lines</span><div class="legend">${li.length?li.map(x=>`<span><b style="font-family:var(--mono)">${esc(x.ab)}</b> ${esc(x.name)} <span class="sub">${x.n} · ${cells(x.cells)}/well</span></span>`).join(""):`<span class="sub">none</span>`}</div></div>`}
+      <div><span class="sub">Cell lines</span><div class="legend">${li.filter(x=>x.n).length?li.filter(x=>x.n).map(x=>`<button type="button" class="dsb${x.cells>0?"":" miss"}" data-dset="${C.id}|${esc(x.key)}"><b style="font-family:var(--mono)">${esc(x.ab)}</b> ${esc(x.name)} <span class="sub">${x.n} · ${x.cells>0?`${cells(x.cells)}/well`:"density not set"}</span></button>`).join(""):`<span class="sub">none</span>`}</div></div>
       <div><span class="sub">Conditions</span>${LGs.some(g=>g.kind==="cond")&&dispG(C).col!=="conds"?` <button type="button" class="plink" data-lgshow="conds">show</button>`:""}<div class="legend">${condLegend(C,true)}</div></div>
       ${LGs.map(g=>{const its=lgItems(C,g.id).filter(x=>x.n),dg=dispG(C),on=g.kind==="cond"?dg.col===g.id:dg.box===g.id;return its.length?`<div><span class="sub"><span class="lk" data-k="${g.kind}"></span>${esc(g.name)}</span>${on?"":` <button type="button" class="plink" data-lgshow="${g.id}">show</button>`}<div class="legend">${its.map(x=>g.kind==="cond"?`<span class="ctag" data-sh="${x.sh}">${esc(x.name)} · ${x.n}</span>`:`<span class="ltag">${esc(x.name)} · ${x.n}</span>`).join("")}</div></div>`:""}).join("")}
 </div>`}
@@ -1444,9 +1445,9 @@ function plateBody(C,E){const ci=condItems(C),li=lineItems(C).concat(E?(E.srcs||
 function plateDrop(C,E){const open=C.id===openPlate;
   const en=C.status==="ended";return`<details class="exp pd${en?" ended":""}" data-pd="${C.id}"${open?" open":""}><summary>${ICON.plate}<div class="cm"><div class="l1">${E?`<b>${esc(E.name)}</b><span class="sep">|</span>`:""}${esc(C.label||C.vessel)}<span class="sep">|</span><span class="sub">${sdd(C.seededAt)}</span></div></div><span class="car">›</span><div class="l2">${chipsFor(C)}</div></summary>${open?`<div class="xin" style="padding:10px">${plateBody(C,E)}</div>`:""}</details>`}
 function markItems(C){return(C.layout.marks||[]).map((m,i)=>({key:m.id,name:m.name+(num(m.dens)>0?` · ${cells(num(m.dens))}/well`:""),ab:String(i+1),n:(m.wells||[]).length,idx:i+1}))}
-function expCellsTxt(E,ps){const agg={};ps.forEach(P=>usedWells(P).forEach(w=>{const ln=lineOfWell(P,w),dd=wellDens(P,w),k=ln+"|"+dd;agg[k]=agg[k]||{ln,c:dd,n:0};agg[k].n++}));
+function expCellsTxt(E,ps){const agg={};ps.forEach(P=>usedWells(P).forEach(w=>{const ln=lineOfWell(P,w),dd=wellDens(P,w),k=ln+"|"+dd;agg[k]=agg[k]||{ln,c:dd,n:0,pl:[]};agg[k].n++;if(!agg[k].pl.includes(P))agg[k].pl.push(P)}));
   const src=Object.fromEntries((E.srcs||[]).map(s=>[s.lineId,S.cultures[s.flaskId]]));ps.forEach(P=>{const pa=(P.parents||[]).map(id=>S.cultures[id]).filter(Boolean);pa.forEach(F=>{if(!src[F.lineId])src[F.lineId]=F})});
-  const parts=Object.values(agg).map(x=>{const L=S.lines[x.ln],F=src[x.ln];return`${L?esc(L.name):"No line"}${F?` <span class="sub">← ${esc(F.label||F.vessel)} ${pTxt(F)}</span>`:""} <span class="sub">${x.n} wells${x.c>0?` · ${cells(x.c)}/well`:""}</span>`});
+  const parts=Object.values(agg).map(x=>{const L=S.lines[x.ln],F=src[x.ln];return`${L?esc(L.name):"No line"}${F?` <span class="sub">← ${esc(F.label||F.vessel)} ${pTxt(F)}</span>`:""} <span class="sub">${x.n} wells${x.c>0?` · ${cells(x.c)}/well`:""}</span>${x.c>0||!x.ln?"":` <span class="dmiss">density not set in ${x.pl.map(P=>`<button type="button" class="plink" data-dset="${P.id}|${esc(x.ln)}">${esc(P.label||P.vessel)}</button>`).join("")}</span>`}`});
   (E.srcs||[]).forEach(s=>{if(!Object.values(agg).some(x=>x.ln===s.lineId)){const L=S.lines[s.lineId];if(L)parts.push(`${esc(L.name)} <span class="sub">not on a plate yet</span>`)}});
   return parts.length?`<div><span class="sub">Cells</span><div class="legend" style="flex-direction:column;align-items:flex-start;gap:2px">${parts.map(p=>`<span>${p}</span>`).join("")}</div></div>`:""}
 function treatedOf(conds,T){return T.treated?conds.filter(c=>T.treated.includes(c.name)):conds}
@@ -2917,6 +2918,9 @@ function fixRels(){Object.values(S.cultures).forEach(P=>{if(P.status==="ended"||
 try{const m=localStorage.getItem("rxm")||(localStorage.getItem("rxpw")==="1"?"pw":"cond");document.documentElement.dataset.rxm=m;document.documentElement.dataset.rxv=localStorage.getItem("rxv")||"tbl"}catch(e){document.documentElement.dataset.rxm="cond"}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-rxm],button[data-rxv]");if(!b)return;e.preventDefault();e.stopPropagation();const k=b.dataset.rxm?"rxm":"rxv",v=b.dataset[k];document.documentElement.dataset[k]=v;try{localStorage.setItem(k,v)}catch(x){}},true);
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-lgshow]");if(!b)return;const C=S.cultures[openPlate];if(!C||!C.layout)return;e.preventDefault();e.stopPropagation();const gid=b.dataset.lgshow,C2=clone(C);lgFix(C2.layout);const g=C2.layout.lg.find(x=>x.id===gid);if(gid==="conds"||(g&&g.kind==="cond"))C2.layout.colorBy=gid;else C2.layout.boxBy=gid;save("cultures",C2)},true);
+function densSheet(P,ln){const L=S.lines[ln],cur=densOf(P,ln);openSheet(`Seeding density · ${L?L.name:"cells"}`,`<p class="note">${esc(P.label||P.vessel)}: wells with ${L?esc(L.name):"these cells"} and no group density.</p>${SF("Cells per well","d",cur>0?shw(cur,1e3):"","number","k cells/well","")}`,
+  fd=>{const v=num(fd.d)*1e3;if(!(v>0)){toast("Enter a density.");return false}const P2=clone(P);P2.layout.dens=P2.layout.dens||{};P2.layout.dens[ln]=v;if(ln===P2.lineId||!P2.seeded)P2.seeded=v;save("cultures",P2);toast("Density saved ✦")},"Save")}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-dset]");if(!b)return;e.preventDefault();e.stopPropagation();const[pid,ln]=b.dataset.dset.split("|"),P=S.cultures[pid];if(P&&P.layout)densSheet(P,ln)},true);
 let FIXED0=false;function renderData(){if(S.ready&&!FIXED0){FIXED0=true;setTimeout(fixFlaskNames,800);setTimeout(fixRels,950);setTimeout(fixLG,1100)}
   const ae=document.activeElement,typing=ae&&ae.matches&&ae.matches("input,select,textarea")&&!ae.matches("select.menu");
   renderToday();renderCultures();
