@@ -335,6 +335,9 @@ details.lineblk .lt{flex:1;min-width:0}details.lineblk .lt b{font-size:16px}deta
 .spill[data-st="draft"]{background:none!important;color:var(--muted)!important;border:1px dashed var(--muted)}.ecard[data-st="draft"]{border-left:5px dashed var(--muted)!important}details.exp[data-st="draft"]{border-left:5px dashed var(--muted)!important}.sdot[data-st="draft"]{background:var(--muted)}
 .dsb{background:none;border:1px solid transparent;border-radius:6px;padding:1px 4px;margin:-1px -4px;font:inherit;color:var(--fg);cursor:pointer;text-align:left}.dsb:hover{border-color:var(--line)}.dsb.miss .sub,.dmiss{color:var(--warn)!important;font-weight:600}.dsb.miss{border-color:var(--warn)}.dmiss{font-size:12px}.dmiss .plink{color:var(--warn);border-color:var(--warn)}
 .erow input{padding:9px 6px}
+.trck{display:flex;flex-direction:column;gap:6px}.trck+.trck{border-top:1px solid var(--line);padding-top:8px}.trrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.trn{flex:1 1 160px;font-size:14px}.trps{display:flex;flex-wrap:wrap;gap:6px}
+.trchk{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;font-size:13px!important;color:var(--fg)!important;border:1px solid var(--line-strong);border-radius:14px;padding:3px 9px 3px 6px;cursor:pointer}.trchk input{width:16px;height:16px}.trchk.on{background:color-mix(in srgb,var(--ok) 14%,var(--bg));border-color:var(--ok)}
+details.trd>summary{cursor:pointer;font-size:14px;list-style:none}details.trd>summary::-webkit-details-marker{display:none}details.trd{gap:10px}
 .ptabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);padding-bottom:6px}.ptabs button{font:500 12px var(--sans);padding:5px 9px;border:1px solid var(--line-strong);border-radius:14px;background:var(--bg);color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;gap:5px}.ptabs button[aria-pressed="true"]{background:var(--hi);color:var(--hi-fg);border-color:var(--hi)}.ptabs .padd{border-style:dashed;color:var(--muted)}
 .lk{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c1);vertical-align:-1px;margin-right:4px}.lk[data-k="label"]{border-radius:2px;background:none;border:1.5px dashed currentColor}
 html[data-rxm="pw"] .rxv:not(.rxp),html[data-rxm="tot"] .rxv:not(.rxo),html:not([data-rxm="pw"]):not([data-rxm="tot"]) .rxv:not(.rxc){display:none}
@@ -586,7 +589,7 @@ details.setsec:nth-of-type(4n+1) h2::before{background:var(--pk)}details.setsec:
 <div id="toast" hidden></div>
 
 <script id="app">
-const APPV="2.7.5",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
+const APPV="2.8.0",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
 let SRC0="";try{const d=document.documentElement.cloneNode(true);d.querySelectorAll("script:not(#app),meta[http-equiv]").forEach(x=>x.remove());SRC0="<!doctype html>\n"+d.outerHTML}catch(e){}
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -1851,10 +1854,41 @@ function seedChecks(){const now=Date.now(),inWin=C=>C.status==="active"&&C.layou
   Object.values(S.exps).forEach(E=>{const ps=Object.values(S.cultures).filter(c=>c.expId===E.id&&inWin(c));const seen={};
     ps.forEach(P=>usedWells(P).forEach(w=>{const ln=lineOfWell(P,w);if(!ln||seen[ln]||(E.seedChecks||{})[ln])return;seen[ln]={E,ln,P,c:densOf(P,ln)};out.push(seen[ln])}))});
   Object.values(S.cultures).filter(c=>inWin(c)&&!(c.expId&&S.exps[c.expId])&&!c.seedCheck).forEach(P=>out.push({P,ln:P.lineId,c:P.seeded}));return out}
+
+let tdView=ls.get("tdView","today");
+function trtNeeds(units,T,acc,key){if(!T.adv||!isTreat(T))return;const tys=tTypes(T).filter(ty=>(ty.reagents||[]).length);if(!tys.length)return;
+  const fv=num(T.finalVol)||num(T.vol)||0,tv=num(T.vol)||fv,ex=1+(num(T.extra)||0)/100,bv=T.basis==="mix"?tv:fv,top=T.topup&&T.topup!=="NA"?T.topup:"Diluent",hit=units.map(()=>0),addD=v=>{const d=acc.d[top]=acc.d[top]||{v:0};d.v+=v};
+  tys.forEach(ty=>{const R=ty.reagents;typeRows(units,ty,hit).forEach(c=>{const we=c.n*ex,mix=we*tv;let sum=0;
+    R.forEach((r,i)=>{const t=tgtOf(ty,c.name,i,true),pw=String(t??"").trim()===""?0:reagVol(r.stock,r.su,t,r.tu,bv,r.mw);if(!isFinite(pw)||pw<=0)return;sum+=pw*we;
+      const k=(r.name||"Reagent").trim().toLowerCase()+"|"+String(r.stock||"").trim()+"|"+(r.su||""),a=acc.r[k]=acc.r[k]||{name:r.name||"Reagent",stock:r.stock,su:r.su,v:0,acts:new Set()};a.v+=pw*we;a.acts.add(key||T.id)});
+    if(mix-sum>0)addD(mix-sum)})});
+  units.forEach((u,ix)=>{if(!hit[ix]&&tv>0)addD(u.n*ex*tv)})}
+function trtHTML(){const sel=ls.get("trtSel",[]).filter(id=>S.exps[id]),day=ls.get("trtDay","");
+  const cand=Object.values(S.exps).filter(E=>!E.tplOf&&expStatus(E)!=="done"&&Object.values(S.cultures).some(c=>c.expId===E.id&&c.layout&&c.status!=="ended"&&(c.treatments||[]).length)).sort(expOrd);
+  let h=`<div class="block"><div class="bh"><h4>Experiments</h4><span class="sub">${sel.length} loaded</span></div><div class="row tagrow">${cand.length?cand.map(E=>`<button type="button" class="etag tagb${sel.includes(E.id)?" on":""}" data-trtx="${E.id}">${esc(E.name)}</button>`).join(""):`<span class="sub">No experiments with actions yet.</span>`}</div>`;
+  if(!sel.length)return h+`<p class="note">Tap experiments to load them.</p></div>`;
+  const L=sel.map(id=>{const E=S.exps[id],ps=Object.values(S.cultures).filter(c=>c.expId===id&&c.layout&&c.status!=="ended").sort(byHarv);return{E,ps,gs:treatGroups(ps)}});
+  const days=[...new Set(L.flatMap(x=>x.gs.map(g=>sod(g.T.at))))].sort((a,b)=>a-b);const dOk=g=>!day||sod(g.T.at)===+day;
+  h+=`<label style="max-width:260px">Actions on<select class="txt" data-trtday><option value="">All dates</option>${days.map(d=>`<option value="${d}"${String(d)===String(day)?" selected":""}>${new Date(d).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}</option>`).join("")}</select></label></div>`;
+  const acc={r:{},d:{}};let nT=0,nP=0,done=0,tot=0;const pset=new Set();
+  L.forEach(x=>x.gs.filter(dOk).forEach(g=>{if(isTreat(g.T)&&g.T.adv){trtNeeds(unitsFor(g.plates),g.T,acc,x.E.id+"|"+g.T.id);nT++}g.plates.forEach(P=>{pset.add(P.id);tot++;if(tDone(g.T,[P]))done++})}));nP=pset.size;
+  const rs=Object.values(acc.r).sort((a,b)=>a.name.localeCompare(b.name));
+  h+=`<h2>Materials</h2><div class="block"><p class="sub" style="margin:0">${nT} treatment${nT===1?"":"s"} · ${nP} plate${nP===1?"":"s"} · totals include each action's extra %</p>${rs.length||Object.keys(acc.d).length?`<div class="tw"><table class="mini"><thead><tr><th>Material</th><th>Stock</th><th>Total</th><th>Actions</th></tr></thead><tbody>${rs.map(a=>`<tr><th>${esc(a.name)}</th><td>${esc(String(a.stock||"—"))} ${esc(a.su||"")}</td><td class="tot">${volP(a.v)}</td><td>${a.acts.size}</td></tr>`).join("")}${Object.entries(acc.d).map(([k,d])=>`<tr><th>${esc(k)}</th><td>—</td><td class="tot">${volP(d.v)}</td><td></td></tr>`).join("")}</tbody></table></div>`:`<p class="note">No reagents set in these actions.</p>`}</div>`;
+  h+=`<h2>Checklist</h2><div class="block"><div class="bh"><span class="sub">${done} of ${tot} done</span></div>${L.map(x=>{const gs=x.gs.filter(dOk);return gs.length?`<div class="trck"><b>${esc(x.E.name)}</b>${gs.map(g=>`<div class="trrow"><span class="trn">${esc(g.T.name)} <span class="sub">${sdd(g.T.at)} ${new Date(g.T.at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span></span><span class="trps">${g.plates.map(P=>`<label class="trchk${tDone(g.T,[P])?" on":""}"><input type="checkbox" data-tck="${P.id}|${g.T.id}"${tDone(g.T,[P])?" checked":""}>${esc(P.label||P.vessel)}</label>`).join("")}</span></div>`).join("")}</div>`:""}).join("")||`<p class="note">No actions on this date.</p>`}</div>`;
+  h+=`<h2>Treatments</h2>`+L.map(x=>x.gs.filter(dOk).filter(g=>isTreat(g.T)&&g.T.adv).map(g=>`<details class="block trd" open><summary><b>${esc(x.E.name)}</b> · ${esc(g.T.name)} <span class="sub">${sdd(g.T.at)} · ${g.plates.length} plate${g.plates.length===1?"":"s"}</span></summary>${recipeHTML(unitsFor(g.plates),g.T,false)}<div class="rxpl" style="display:flex">${treatPlates(g.plates,g.T)}</div></details>`).join("")).join("");
+  return h}
+document.addEventListener("click",e=>{const t=e.target;if(!t.closest||!t.closest("#tab-today"))return;
+  const v=t.closest("button[data-tview]");if(v){tdView=v.dataset.tview;ls.set("tdView",tdView);renderToday();return}
+  const x=t.closest("button[data-trtx]");if(x){const s=ls.get("trtSel",[]),i=s.indexOf(x.dataset.trtx);if(i>=0)s.splice(i,1);else s.push(x.dataset.trtx);ls.set("trtSel",s);renderToday();return}},true);
+document.addEventListener("change",e=>{const t=e.target;if(!t.closest||!t.closest("#tab-today"))return;
+  if(t.matches("select[data-trtday]")){ls.set("trtDay",t.value);renderToday();return}
+  if(t.matches("input[data-tck]")){const[pid,tid]=t.dataset.tck.split("|"),P=S.cultures[pid],T=P&&(P.treatments||[]).find(z=>z.id===tid);if(T){setActDone(T,[P],t.checked);t.blur();setTimeout(renderToday,50)}}});
 function renderToday(){
   const el=$("tab-today"),now=Date.now(),act=Object.values(S.cultures).filter(c=>c.status==="active");EVS=[];
   let h=`<div class="bh"><h3>${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</h3><span class="sub">${act.length} active culture${act.length===1?"":"s"}</span></div>`;
   if(!S.ready){el.innerHTML=h+`<p class="note">Loading…</p>`;return}
+  h+=`<div class="seg" style="max-width:280px;margin:4px 0 6px"><button type="button" data-tview="today" aria-pressed="${tdView!=="trt"}">Today</button><button type="button" data-tview="trt" aria-pressed="${tdView==="trt"}">Treatment</button></div>`;
+  if(tdView==="trt"){el.innerHTML=h+trtHTML();return}
   {const ag=bkAgo(),hasData=Object.keys(S.cultures).length>0;if(hasData&&(ag===null||ag>=14))h+=`<div class="bknudge">✦ ${ag===null?"No backup yet":`Last backup ${ag} days ago`} <button class="btn sm" data-bk="quick">Back up</button></div>`}
   if(!Object.keys(S.lines).length&&!Object.keys(S.cultures).length){el.innerHTML=h+`<div class="empty"><div class="row" style="align-items:center;gap:12px">${mascot(56,"happy")}<h4>Hi! Let's set up in two steps</h4></div>
     <p class="note">1. In Cultures, add your cell lines with their usual seeding and media change schedule.<br>2. Under each line, add the flasks and plates in your incubator now.</p>
