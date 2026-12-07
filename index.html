@@ -332,6 +332,7 @@ details.lineblk .lt{flex:1;min-width:0}details.lineblk .lt b{font-size:16px}deta
 .rxall small.cv{display:none}.rxall.conv small.cv{display:block;font:400 10px var(--sans);color:var(--muted);white-space:nowrap;margin-top:2px}
 .rxtog{font-size:12px}
 .lgcols{display:flex;flex-direction:column;gap:8px}.lgcol{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.lgcol>span:first-child{min-width:90px;font-size:14px}.shp .swb{width:24px;height:24px}
+.spill[data-st="draft"]{background:none!important;color:var(--muted)!important;border:1px dashed var(--muted)}.ecard[data-st="draft"]{border-left:5px dashed var(--muted)!important}details.exp[data-st="draft"]{border-left:5px dashed var(--muted)!important}.sdot[data-st="draft"]{background:var(--muted)}
 .ptabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);padding-bottom:6px}.ptabs button{font:500 12px var(--sans);padding:5px 9px;border:1px solid var(--line-strong);border-radius:14px;background:var(--bg);color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;gap:5px}.ptabs button[aria-pressed="true"]{background:var(--hi);color:var(--hi-fg);border-color:var(--hi)}.ptabs .padd{border-style:dashed;color:var(--muted)}
 .lk{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c1);vertical-align:-1px;margin-right:4px}.lk[data-k="label"]{border-radius:2px;background:none;border:1.5px dashed currentColor}
 html[data-rxm="pw"] .rxv:not(.rxp),html[data-rxm="tot"] .rxv:not(.rxo),html:not([data-rxm="pw"]):not([data-rxm="tot"]) .rxv:not(.rxc){display:none}
@@ -583,7 +584,7 @@ details.setsec:nth-of-type(4n+1) h2::before{background:var(--pk)}details.setsec:
 <div id="toast" hidden></div>
 
 <script id="app">
-const APPV="2.7.1",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
+const APPV="2.7.2",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
 let SRC0="";try{const d=document.documentElement.cloneNode(true);d.querySelectorAll("script:not(#app),meta[http-equiv]").forEach(x=>x.remove());SRC0="<!doctype html>\n"+d.outerHTML}catch(e){}
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -655,7 +656,7 @@ const UL=Object.keys(UNITS).filter(k=>!UNITS[k][0].startsWith("a")),UT=Object.ke
 const TPAL=[7,8,9,10,11,12,1,2,3],CSEQ=[1,4,2,5,3,6],SHALL=[1,2,3,4,5,6,7,8,9,10,11,12],SHHEX={1:"#efe8fb",2:"#d9c9f4",3:"#bba2ea",4:"#9877da",5:"#7550c2",6:"#53309a",7:"#f7b6cf",8:"#ffcf9e",9:"#f3dc80",10:"#b7e3a8",11:"#a7dcd6",12:"#b3cdf5"};
 const shPick=(nm,cur)=>`<span class="tsw shp"><input type="hidden" name="${nm}" value="${cur}">${SHALL.map(k=>`<button type="button" class="swb sm${k===+cur?" on":""}" data-sh="${k}" data-pick="${k}" aria-label="Colour ${k}"></button>`).join("")}</span>`;
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-pick]");if(!b)return;const w=b.closest(".shp");if(!w)return;e.preventDefault();w.querySelector("input").value=b.dataset.pick;w.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))},true);
-const AKINDS=["Treatment","Imaging","PrestoBlue / assay","Other"],isTreat=T=>!T.kind||T.kind==="Treatment",STL={planning:"Planning",running:"In progress",done:"Completed"};
+const AKINDS=["Treatment","Imaging","PrestoBlue / assay","Other"],isTreat=T=>!T.kind||T.kind==="Treatment",STL={draft:"Draft",planning:"Planning",running:"In progress",done:"Completed"};
 function reagVol(stock,su,target,tu,total,mw){const a=UNITS[su],b=UNITS[tu];if(String(target??"").trim()==="")return 0;if(!b)return NaN;const t=num(target)*b[1];if(b[0]==="av")return t;if(!a)return NaN;
   let s=num(stock)*a[1],fa=a[0];if(!(s>0))return NaN;const M=num(mw);
   if(M>0){if(fa==="m"&&(b[0]==="mol"||b[0]==="amol")){s=s/M*1e3;fa="mol"}else if(fa==="mol"&&(b[0]==="m"||b[0]==="am")){s=s*1e-3*M;fa="m"}}
@@ -1170,7 +1171,7 @@ function expForm(E){const isNew=!E;E=E||{srcs:[]};const tp=S.settings.expTemplat
   const hasPl=!isNew&&Object.values(S.cultures).some(c=>c.expId===E.id&&c.status==="planned");
   const tagSug=(()=>{const m=mergedTags().map(x=>x.name);return m.length?m:["WB","qPCR","PB"]})();
   openSheet(isNew?"New experiment":"Edit experiment",`<div class="grid">${SF("Name","name",E.name||"","text","","full")}
-    <label class="full">Status<select name="status" class="txt">${["auto","planning","running","done"].map(k=>`<option value="${k}"${(E.status||"auto")===k?" selected":""}>${k==="auto"?"Automatic (from its plates)":STL[k]}</option>`).join("")}</select></label>
+    <label class="full">Status<select name="status" class="txt">${["auto","draft","planning","running","done"].map(k=>`<option value="${k}"${(E.status||"auto")===k?" selected":""}>${k==="auto"?"Automatic (from its plates)":STL[k]}</option>`).join("")}</select></label>
     <label class="full">Tags<input name="tags" type="text" data-long maxlength="120" value="${esc((E.tags||[]).join(", "))}" placeholder="e.g. WB, qPCR"></label>
     <div class="full tagsug">${tagSug.map(t=>`<button type="button" class="etag tagb tc" data-sh="${tagSh(t)}" data-addtag="${esc(t)}"${tagNote(t)?` title="${esc(tagNote(t))}"`:""}>+ ${esc(t)}${tagNote(t)?` <span class="tn">${esc(tagNote(t))}</span>`:""}</button>`).join("")}</div>
     ${isNew&&tp.length?`<label class="full">Start from an experiment template<select name="tpl" class="txt"><option value="">— blank —</option>${tp.map(x=>`<option value="${x.id}">${esc(x.name)} (${x.plates.length} plates)</option>`).join("")}</select></label>`:""}
@@ -1489,7 +1490,7 @@ function plateIcon(vessel,faded){const f=VDEF[vessel];if(!f||!f.r)return"";const
 function endExp(E){const pa=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout&&(c.status==="active"||c.status==="planned"));
   openSheet(`End ${E.name}?`,`<p class="note">${pa.length?`Its ${pa.length} open container${pa.length===1?"":"s"} end${pa.length===1?"s":""} and it`:"It"} moves to Completed. Everything stays in the experiment.</p>`,()=>{pa.forEach(c=>endCulture(c,{note:"Experiment ended"}));const E2=clone(S.exps[E.id]||E);E2.status="done";save("exps",E2);toast("Experiment ended ✦")},"End experiment")}
 function expPhase(E){const ps=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout&&(c.status==="active"||c.status==="planned"));const now=Date.now();if(ps.some(P=>(P.treatments||[]).some(T=>{if(T.done)return false;const r=(P.reminders||[]).find(x=>x.id==="t_"+T.id);return r?!r.done:(T.at||0)>now})))return"act";const rem=ps.flatMap(nextRem);return rem.some(r=>r.kind!=="Harvest")?"act":"harv"}
-function seedMissed(E){const ps=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout&&c.status!=="tpl");return ps.length>0&&ps.every(c=>c.status==="planned")&&ps.some(c=>c.seededAt&&c.seededAt<sod(Date.now()))}
+function seedMissed(E){if(E.status==="draft")return false;const ps=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout&&c.status!=="tpl");return ps.length>0&&ps.every(c=>c.status==="planned")&&ps.some(c=>c.seededAt&&c.seededAt<sod(Date.now()))}
 const RST=[["exp","Exported"],["imp","Imported"],["proc","Processed"],["ana","Analysed"]],RSTN=Object.fromEntries(RST);
 function runChip(E){const r=E.run;return r&&r.st?`<span class="rchip" data-rs="${r.st}">Run: ${RSTN[r.st]}${r.ids?` (${esc(r.ids)})`:""}</span>`:""}
 function runRow(E){const r=E.run||{},i=RST.findIndex(x=>x[0]===r.st);return`<div class="rrow"><span class="rlab">Hehe.. Run</span><span class="rsteps">${RST.map(([k,n],j)=>`<button type="button" class="rstep${j<=i?" on":""}" data-rs="${k}" data-act="runSt" data-v="${k}" aria-pressed="${k===r.st}">${n}</button>`).join("")}</span><input class="txt rids" data-runids placeholder="Run IDs" aria-label="Experiment IDs in Hehe.. Run" value="${esc(r.ids||"")}"></div>`}
@@ -1497,14 +1498,14 @@ function setRun(E,patch){E.run=Object.assign({},E.run||{},patch,{at:Date.now()})
 function expCard(E){const ps=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout&&c.status!=="tpl"),st=expStatus(E),rem=st==="planning"||st==="done"?[]:ps.filter(c=>c.status!=="ended").flatMap(nextRem).sort((a,b)=>a.d-b.d);
   const ph=st==="running"?expPhase(E):"";return`<div role="button" tabindex="0" class="ecard" data-st="${st}"${ph?` data-ph="${ph}"`:""} data-act="openExp" data-exp="${E.id}" data-sid="${E.id}"><span class="grip egrip" data-grip aria-label="Drag to reorder">⠿</span><span class="eq"><button type="button" class="btn ghost sm" data-act="qDoc" data-exp="${E.id}" aria-label="Download protocol for ${esc(E.name)}">Protocol ⤓</button><button type="button" class="btn ghost sm" data-act="qRun" data-exp="${E.id}" aria-label="Export ${esc(E.name)} for Hehe.. Run">Run ⤓</button></span>${(()=>{const tg=sortTags(E.tags||[]),pill=`<span class="spill" data-st="${st}"${ph?` data-ph="${ph}"`:""}>${ph==="harv"?"Harvest next":STL[st]}</span>`,lns=[...new Set(ps.flatMap(plateLines))].map(id=>S.lines[id]).filter(Boolean).map(L=>L.name);
     return`${ps.length?`<span class="picons">${ps.slice().sort((a,b)=>(a.label||"").localeCompare(b.label||"",undefined,{numeric:true})).map(P=>plateIcon(P.vessel,P.status==="ended"&&st!=="done")).join("")}</span>`:""}<span class="l1 e1">${tg.length?tagSet([tg[0]]):""}<b class="${tg.length?"enm":""}">${esc(E.name)}</b>${pill}</span>${tg.length>1?`<span class="l1">${tagSet(tg.slice(1))}</span>`:""}${(()=>{const an=(E.vivo||[]).map(a=>[a.species,a.strain].filter(Boolean).join(" ")).filter(Boolean),all=lns.concat(an);return all.length?`<span class="elines">${all.map(esc).join(" · ")}</span>`:""})()}`})()}
-    <span class="sub">${st==="planning"?(seedMissed(E)?`<span class="warnc">Seed date not set</span>`:E.seedAt?`seed ${sdd(E.seedAt)}`:""):""}${rem.length&&!seedMissed(E)?`${st==="planning"?" · ":""}next: ${esc(rem[0].t||rem[0].kind)} ${sdd(rem[0].d)}`:""}${runChip(E)}</span></div>`}
+    <span class="sub">${st==="planning"?(seedMissed(E)?`<span class="warnc">Seed date not set</span>`:E.seedAt?`seed ${sdd(E.seedAt)}`:""):""}${rem.length&&!seedMissed(E)&&st!=="draft"?`${st==="planning"?" · ":""}next: ${esc(rem[0].t||rem[0].kind)} ${sdd(rem[0].d)}`:""}${runChip(E)}</span></div>`}
 function renderPlates(){renderPlates0();tlInit($("tab-plates"))}
 document.addEventListener("change",e=>{const t=e.target;if(!t.matches||!t.matches("[data-runids]"))return;const E=S.exps[openExp];if(!E)return;setRun(E,{ids:t.value.trim()});t.blur();renderPlates()});
 function renderPlates0(){
   const el=$("tab-plates");let exps=Object.values(S.exps).filter(x=>!x.tplOf).sort(expOrd);
   const drafts=Object.values(S.exps).filter(x=>x.tplOf);
   const plates=Object.values(S.cultures).filter(c=>c.layout&&c.status!=="ended");
-  const top=`<div class="bh"><h3>Experiments</h3><div class="row"><button class="btn" data-act="newExp">+ Experiment</button><button class="btn solid" data-act="newPlate">+ Plate</button></div></div>`;
+  const top=`<div class="bh"><h3>Experiments</h3><div class="row"><button class="btn" data-act="newExp">+ Experiment</button><button class="btn solid" data-act="newPlate">+ Container</button></div></div>`;
   if(!S.ready){el.innerHTML=top+`<p class="note">Loading…</p>`;return}
   const loose=plates.filter(c=>!c.expId||!S.exps[c.expId]);
   if(expView==="detail"&&!(openExp==="_none"&&loose.length)&&!S.exps[openExp])expView="list";
@@ -1513,16 +1514,17 @@ function renderPlates0(){
     const tagsAll=[...new Set(exps.flatMap(x=>x.tags||[]))];if(expTag&&!tagsAll.includes(expTag))expTag="";
     const shown=exps.filter(x=>!expTag||(x.tags||[]).includes(expTag));
     if(tagsAll.length)h+=`<div class="row tagrow"><button type="button" class="etag tagb${expTag?"":" on"}" data-etag="">All</button>${sortTags(tagsAll).map(t=>`<button type="button" class="etag tagb tc${t===expTag?" on":""}" data-sh="${tagSh(t)}" data-etag="${esc(t)}">${esc(t)}</button>`).join("")}</div>`;
-    const SR={running:0,planning:1,done:2},running=shown.filter(E2=>plates.some(c=>c.expId===E2.id)).sort((a,b)=>SR[expStatus(a)]-SR[expStatus(b)]||expOrd(a,b));
+    const SR={running:0,planning:1,draft:2,done:3},running=shown.filter(E2=>expStatus(E2)!=="draft"&&plates.some(c=>c.expId===E2.id)).sort((a,b)=>SR[expStatus(a)]-SR[expStatus(b)]||expOrd(a,b));
     if(running.length&&expSeg!=="done"){const lanes=running.map(E2=>{const seen=new Set(),ev=[];plates.filter(c=>c.expId===E2.id).forEach(P=>plateEvents(P).forEach(x=>{const k=x.k+"|"+Math.round(x.d/6e4);if(!seen.has(k)){seen.add(k);ev.push(x)}}));return{label:E2.name,id:E2.id,tags:E2.tags||[],st:expStatus(E2),ev}});
       h+=`<details class="ovw" open><summary>Timeline (${running.length})</summary><div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">${timelineCore(lanes)}</div></details>`}
-    const by={running:[],planning:[],done:[],harv:[]};shown.forEach(E=>{const st=expStatus(E);if(st==="running"&&expPhase(E)==="harv")by.harv.push(E);else by[st].push(E)});
+    const by={running:[],planning:[],done:[],harv:[],draft:[]};shown.forEach(E=>{const st=expStatus(E);if(st==="running"&&expPhase(E)==="harv")by.harv.push(E);else by[st].push(E)});
     const nAct=exps.filter(E=>expStatus(E)!=="done").length+0,nDone=exps.length-nAct;if(expSeg==="done"&&!nDone)expSeg="active";
     h=h.replace(top,top+`<div class="seg" style="max-width:280px;margin-bottom:6px" data-eseg><button data-v="active" aria-pressed="${expSeg==="active"}">Active (${nAct})</button><button data-v="done" aria-pressed="${expSeg==="done"}">Completed (${nDone})</button></div>`);
     if(expSeg==="done"){h+=by.done.length?`<div class="ecards" data-sortkey="exps">${by.done.map(expCard).join("")}</div>`:`<p class="note">No completed experiments${expTag?" with this tag":""}.</p>`;el.innerHTML=h;return}
     if(by.running.length)h+=`<h2>In progress</h2><div class="ecards" data-sortkey="exps">${by.running.map(expCard).join("")}</div>`;
     if(by.harv.length)h+=`<h2>Waiting for harvest</h2><div class="ecards" data-sortkey="exps">${by.harv.map(expCard).join("")}</div>`;
     if(by.planning.length)h+=`<h2>Planning</h2><div class="ecards" data-sortkey="exps">${by.planning.map(expCard).join("")}</div>`;
+    if(by.draft.length)h+=`<h2>Drafts</h2><div class="ecards" data-sortkey="exps">${by.draft.map(expCard).join("")}</div>`;
     if(loose.length&&expSeg!=="done")h+=`<h2>Plates</h2><p class="note" style="margin-top:-6px">Not in an experiment. Add them to one to plan actions.</p><div class="crows">${loose.slice().sort((a,b)=>(a.label||a.vessel).localeCompare(b.label||b.vessel,undefined,{numeric:true})).map(c=>cRow(c)).join("")}</div>`;
 
     if(drafts.length)h+=`<h2>Template drafts</h2><div class="ecards">${drafts.map(E=>`<button type="button" class="ecard" data-act="openExp" data-exp="${E.id}"><span class="l1"><b>${esc(E.name)}</b><span class="spill">template</span></span><span class="sub">Not saved yet</span></button>`).join("")}</div>`;
@@ -1744,7 +1746,7 @@ function harvestForm(P,H0){const Hv=H0?clone(H0):{id:rid(),from:(P.treatments||[
 let weekOff=0,tview=ls.get("tview","week");
 function shiftWknd(t){if(S.settings.skipWeekends){const d=new Date(t).getDay();if(d===6)return t-DAY;if(d===0)return t+DAY}return t}
 function events(end){const now=Date.now(),items=[],tgt=S.settings.targetConf||90;
-  Object.values(S.cultures).forEach(C=>{if(C.status==="ended"||C.status==="tpl")return;
+  Object.values(S.cultures).forEach(C=>{if(C.status==="ended"||C.status==="tpl"||(C.expId&&(S.exps[C.expId]||{}).status==="draft"))return;
     const nm=nextMedia(C),e=num(C.mediaEvery);
     if(nm!=null){items.push({d:nm,kind:"Media",c:C,type:"media"});
       let t=nm;for(let k=0;k<60;k++){t=shiftWknd(t+e*DAY);if(t>=end)break;if(t>nm)items.push({d:t,kind:"Media",c:C,type:"media",proj:true})}}
@@ -1754,7 +1756,7 @@ function events(end){const now=Date.now(),items=[],tgt=S.settings.targetConf||90
     const ta=C.status==="active"&&!C.layout?confAt(C,tgt):null;if(ta&&ta>=sod(now))items.push({d:ta,kind:`~${tgt}% confluent`,c:C,type:"conf"});
     if(C.status==="active"&&C.plan&&C.plan.at)items.push({d:C.plan.at,kind:"Passage",t:C.plan.note||"",c:C,plan:C.plan,type:"pass",time:true});
   });
-  Object.values(S.exps).forEach(E=>{if(E.tplOf||!E.seedAt||E.seedAt<sod(now)||!Object.values(S.cultures).some(c=>c.expId===E.id&&c.status==="planned"))return;
+  Object.values(S.exps).forEach(E=>{if(E.tplOf||E.status==="draft"||!E.seedAt||E.seedAt<sod(now)||!Object.values(S.cultures).some(c=>c.expId===E.id&&c.status==="planned"))return;
     if(planHost(E.id))return;const pool=(E.srcs||[]).map(s=>S.cultures[s.flaskId]).filter(F=>F&&F.status==="active"&&!(F.plan&&sod(F.plan.at)===sod(E.seedAt)));if(pool.length)items.push({d:E.seedAt,kind:"Passage",c:pool[0],E,pool:pool.map(F=>F.id),type:"pass",time:true})});
   const cov=new Set();items.forEach(i=>{if(i.type!=="pass")return;if(i.E)cov.add(i.E.id+"|"+sod(i.d));(i.plan&&i.plan.exps||[]).forEach(id=>cov.add(id+"|"+sod(i.d)))});
   return items.filter(i=>i.d<end&&!(i.type==="seed"&&i.c.expId&&cov.has(i.c.expId+"|"+sod(i.d)))).sort((a,b)=>a.d-b.d)}
