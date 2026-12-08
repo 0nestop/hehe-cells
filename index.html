@@ -591,7 +591,7 @@ details.setsec:nth-of-type(4n+1) h2::before{background:var(--pk)}details.setsec:
 <div id="toast" hidden></div>
 
 <script id="app">
-const APPV="2.8.1",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
+const APPV="2.8.2",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
 let SRC0="";try{const d=document.documentElement.cloneNode(true);d.querySelectorAll("script:not(#app),meta[http-equiv]").forEach(x=>x.remove());SRC0="<!doctype html>\n"+d.outerHTML}catch(e){}
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -827,7 +827,7 @@ function countHTML(g){const cs=gCounts(g),ss=gSrcs(g),multi=cs.length>1;
   return h}
 function layoutPlates(it){if(it.t==="layout"){const P=S.cultures[it.plateId];return P&&P.layout?[P]:[]}
   return expPlatesAll(it).filter(c=>!(it.skip||[]).includes(c.id))}
-function expPlatesAll(it){const all=Object.values(S.cultures).filter(c=>c.expId===it.expId&&c.layout&&c.status!=="ended");const pl=all.filter(c=>c.status==="planned");return(pl.length?pl:all).sort((a,b)=>(a.label||"").localeCompare(b.label||"",undefined,{numeric:true}))}
+function expPlatesAll(it){const all=Object.values(S.cultures).filter(c=>c.expId===it.expId&&c.layout&&c.status!=="ended");return all.filter(c=>c.status==="planned"||(it.seeded||[]).includes(c.id)).sort((a,b)=>(a.label||"").localeCompare(b.label||"",undefined,{numeric:true}))}
 function itemInputs(it,ii){
   const head=t=>`<div class="bh"><span class="tag inv">${t}</span><button type="button" class="btn ghost sm" data-rm="${ii}">Remove</button></div>`;
   const up=plan.spin&&it.t!=="layout"&&it.t!=="exp"?IF("Top up to before spin (optional)","up",it.up,"mL","full"):"";
@@ -898,7 +898,7 @@ function renderSeed(){
       <p class="note">Each source gets its own count and targets, e.g. one per cell line. Combining several flasks of the same cells? Add one, then use "+ Pool another flask" inside it. Each flask gets its own count.</p></div>`;
     if(!plan.adv.length)h+=`<div class="empty"><p class="note">Pick the culture you're passaging above. You'll count it, add the new flasks, plates or vials, and send them straight to your culture list.</p></div>`;
   }
-  const exps=Object.values(S.exps),loose=Object.values(S.cultures).filter(c=>c.status==="planned"&&c.layout&&!c.expId);
+  const exps=Object.values(S.exps).filter(E=>!E.tplOf&&Object.values(S.cultures).some(c=>c.expId===E.id&&c.layout&&c.status==="planned")),loose=Object.values(S.cultures).filter(c=>c.status==="planned"&&c.layout&&!c.expId);
   groups().forEach((g,gi)=>{
     const ss=gSrcs(g),L=S.lines[gLineId(g)];
     h+=`<div class="block${plan.mode==="adv"?" thick":""}" data-g="${gi}">`;
@@ -997,7 +997,7 @@ function addItemToCultures(g,it){
   if(it.t==="flask"){const N=num(it.n)||1;for(let k=0;k<N;k++){save("cultures",Object.assign(clone(base),{id:rid(),vessel:it.fmt,wells:1,area:V(it.fmt).a,seeded:num(it.per),mediumMl:num(it.v),label:""}));n++}}
   else if(it.t==="plate"){const np=num(it.np)||1;for(let k=0;k<np;k++){save("cultures",Object.assign(clone(base),{id:rid(),vessel:it.fmt,wells:num(it.wells),area:V(it.fmt).a,seeded:num(it.cpw),mediumMl:num(it.v),
       label:it.name?`${it.name}${np>1?" #"+(k+1):""}`:(np>1?`#${k+1}`:""),layout:simpleLayout(it.fmt,num(it.wells),num(it.cpw),lid),treatments:[],harvests:[]}));n++}}
-  else if(it.t==="layout"||it.t==="exp"){const lp=layoutPlates(it);lp.forEach(C=>{if(C.status!=="planned")return;save("cultures",seedPlate(C,now,{lineId:C.lineId||lid,passage:P,parents:ss.map(c=>c.id),mediaEvery:C.mediaEvery??me}));n++});
+  else if(it.t==="layout"||it.t==="exp"){const lp=layoutPlates(it);it.seeded=lp.filter(C=>C.status==="planned").map(C=>C.id).concat(it.seeded||[]);lp.forEach(C=>{if(C.status!=="planned")return;save("cultures",seedPlate(C,now,{lineId:C.lineId||lid,passage:P,parents:ss.map(c=>c.id),mediaEvery:C.mediaEvery??me}));n++});
     [...new Set(lp.map(C=>C.expId).filter(id=>S.exps[id]))].forEach(id=>{const E2=clone(S.exps[id]);E2.srcs=E2.srcs||[];const s0=E2.srcs.find(x=>x.lineId===lid);if(s0){if(!s0.flaskId||!S.cultures[s0.flaskId])s0.flaskId=ss[0].id}else E2.srcs.push({lineId:lid,flaskId:ss[0].id});save("exps",E2)})}
   else if(it.t==="freeze"&&L){const L2=clone(L);L2.log=(L2.log||[]).concat({d:now,t:`Froze ${cells(num(it.cells))} at ${cells(num(it.conc))}/mL, P${P-1}`});save("lines",L2)}
   it.added=true;if(it.t!=="freeze")g.prompt=true;savePlan();renderSeed();if(it.t!=="freeze")toast(n?`Added ${n} culture${n>1?"s":""}`:"Already seeded");
