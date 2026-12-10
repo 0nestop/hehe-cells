@@ -328,7 +328,10 @@ details.lineblk .lt{flex:1;min-width:0}details.lineblk .lt b{font-size:16px}deta
 .tlw.ht .tln .ln{width:110px}
 .tlscroll{overflow-x:auto;scroll-behavior:smooth}.tl2{position:relative;display:flex;flex-direction:column}
 .tl2 .tr{height:26px;box-sizing:border-box}.tl2 .tr.ax{height:30px}.tk.tdy{color:var(--hi);font-weight:700}
-.rxall tr.tyrow th{background:var(--tint);color:var(--hi);text-align:left;font-size:12px}.rxall tr.rhead th{font-size:11px;color:var(--muted);background:var(--field)}
+.rxall tr.tyrow th{background:var(--tint);color:var(--hi);text-align:left;font-size:12px}
+tr.tyc>th:first-child{box-shadow:inset 5px 0 0 var(--sh)}
+tr.tyrow.tyc th{background:color-mix(in srgb,var(--sh) 28%,var(--tint))!important;color:var(--fg)!important}
+.ctag.tyn{min-width:20px;justify-content:center;font-weight:700;padding:1px 6px;margin-right:4px}.rxall tr.rhead th{font-size:11px;color:var(--muted);background:var(--field)}
 .rxall small.cv{display:none}.rxall.conv small.cv{display:block;font:400 10px var(--sans);color:var(--muted);white-space:nowrap;margin-top:2px}
 .rxtog{font-size:12px}
 .lgcols{display:flex;flex-direction:column;gap:8px}.lgcol{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.lgcol>span:first-child{min-width:90px;font-size:14px}.shp .swb{width:24px;height:24px}
@@ -604,7 +607,7 @@ details.setsec:nth-of-type(4n+1) h2::before{background:var(--pk)}details.setsec:
 <div id="toast" hidden></div>
 
 <script id="app">
-const APPV="2.9.2",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
+const APPV="2.9.3",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
 let SRC0="";try{const d=document.documentElement.cloneNode(true);d.querySelectorAll("script:not(#app),meta[http-equiv]").forEach(x=>x.remove());SRC0="<!doctype html>\n"+d.outerHTML}catch(e){}
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -1334,26 +1337,26 @@ function treatPlates(ps,T){const tys=tTypes(T).filter(ty=>(ty.reagents||[]).leng
     usedWells(P).forEach(w=>{const cond=cn[W[w]];if(!cond)return;const lab=wellLabels(P,w),parts=[];
       tys.forEach((ty,k)=>{if(!tyMatch(ty,cond,lab))return;const lb=labKey(ty.labels||[],lab),anyC=ty.treated&&ty.treated.length===0&&(ty.labels||[]).length>0,key=anyC?lb.join(" + "):cond+(lb.length?" · "+lb.join(" + "):"");
         parts.push({k,key,amt:(ty.reagents||[]).map((r,i)=>{const t=tgtOf(ty,key,i,true),pw=String(t??"").trim()===""?0:reagVol(r.stock,r.su,t,r.tu,bv,r.mw);return`${r.name||"Reagent "+(i+1)} ${isFinite(pw)&&pw>0?volP(pw):"—"}`}).join(" · ")})});
-      if(!parts.length)return;const s=parts.map(p=>p.k+":"+p.amt).join("||");if(!sig[s]){sig[s]={i:list.length,names:new Set(),txt:parts.map(p=>(tys.length>1?`Type ${p.k+1}: `:"")+p.amt).join(" / ")};list.push(sig[s])}parts.forEach(p=>sig[s].names.add(p.key));m[w]=sig[s].i});
+      if(!parts.length)return;const s=parts.map(p=>p.k+":"+p.amt).join("||");if(!sig[s]){const tl=parts.map(p=>p.k+1).join("+"),dup=list.filter(x=>x.tl===tl).length;sig[s]={i:list.length,tl,lab:tl+(dup?String.fromCharCode(97+dup):""),sh:RXSH[parts[0].k%RXSH.length],names:new Set(),txt:parts.map(p=>(tys.length>1?`Type ${p.k+1}: `:"")+p.amt).join(" / ")};list.push(sig[s])}parts.forEach(p=>sig[s].names.add(p.key));m[w]=sig[s]});
     const gi=(r,c)=>`grid-row:${r};grid-column:${c}`;h+=`${ps.length>1?`<p class="sub" style="margin:4px 0 2px">${esc(P.label||P.vessel)}</p>`:""}<div class="tw"><div class="plate${f.c>=12?" p96":""}" style="grid-template-columns:22px repeat(${f.c},minmax(0,1fr));max-width:${f.c*44+28}px"><span style="${gi(1,1)}"></span>`;
     for(let c=1;c<=f.c;c++)h+=`<span class="hd ch" style="${gi(1,c+1)}">${c}</span>`;
-    for(let r=0;r<f.r;r++){const R=String.fromCharCode(65+r);h+=`<span class="hd" style="${gi(r+2,1)}">${R}</span>`;for(let c=1;c<=f.c;c++){const id=R+c,x=m[id];h+=`<span class="well" style="${gi(r+2,c+1)}" data-sh="${x!=null?RXSH[x%RXSH.length]:0}">${x!=null?x+1:""}</span>`}}
+    for(let r=0;r<f.r;r++){const R=String.fromCharCode(65+r);h+=`<span class="hd" style="${gi(r+2,1)}">${R}</span>`;for(let c=1;c<=f.c;c++){const id=R+c,x=m[id];h+=`<span class="well" style="${gi(r+2,c+1)}" data-sh="${x?x.sh:0}">${x?x.lab:""}</span>`}}
     h+=`</div></div>`});
-  return h+(list.length?`<div class="rxleg">${list.map(x=>`<div><span class="ctag" data-sh="${RXSH[x.i%RXSH.length]}">${x.i+1}</span><span><b>${[...x.names].map(esc).join(", ")}</b><br><span class="sub">${esc(x.txt)} per well</span></span></div>`).join("")}</div>`:`<p class="sub">No wells get this yet.</p>`)}
+  return h+(list.length?`<div class="rxleg">${[...list].sort((a,b)=>a.lab.localeCompare(b.lab,undefined,{numeric:true})).map(x=>`<div><span class="ctag" data-sh="${x.sh}">${x.lab}</span><span><b>${[...x.names].map(esc).join(", ")}</b><br><span class="sub">${esc(x.txt)} per well</span></span></div>`).join("")}</div>`:`<p class="sub">No wells get this yet.</p>`)}
 function recipeCore(units,T,perWell,merge){if(!T.adv||!isTreat(T))return"";const tys=tTypes(T).filter(ty=>(ty.reagents||[]).length);if(!tys.length)return"";
   const fv=num(T.finalVol)||num(T.vol)||0,tv=num(T.vol)||fv,ex=perWell?1:1+(num(T.extra)||0)/100,top=esc(T.topup||"medium"),mixB=T.basis==="mix",bv=mixB?tv:fv,multi=tys.length>1,NR=Math.max(...tys.map(t=>t.reagents.length));
   let bad=false;const tooBig=[],hit=units.map(()=>0);let body="";
   const blank=k=>[...Array(k)].map(()=>`<td></td>`).join("");
-  tys.forEach((ty,k)=>{const R=ty.reagents,rows0=typeRows(units,ty,hit),rows=merge?mergeRows(ty,rows0):rows0,tot=R.map(()=>0);let totDil=0,totMix=0;
-    if(multi)body+=`<tr class="tyrow"><th colspan="${NR+3}">Type ${k+1}</th></tr>`;
-    body+=`<tr class="rhead"><th>${perWell?"Per well":merge?"Same treatment":"Condition"}</th>${R.map((r,i)=>`<th>${esc(r.name||"Reagent "+(i+1))}</th>`).join("")}${blank(NR-R.length).replace(/td/g,"th")}<th>Diluent</th><th>Mix</th></tr>`;
+  tys.forEach((ty,k)=>{const R=ty.reagents,rows0=typeRows(units,ty,hit),rows=merge?mergeRows(ty,rows0):rows0,tot=R.map(()=>0);let totDil=0,totMix=0;const tc=multi?` data-sh="${RXSH[k%RXSH.length]}"`:"";
+    if(multi)body+=`<tr class="tyrow tyc"${tc}><th colspan="${NR+3}"><span class="ctag tyn" data-sh="${RXSH[k%RXSH.length]}">${k+1}</span> Type ${k+1}</th></tr>`;
+    body+=`<tr class="rhead${multi?" tyc":""}"${tc}><th>${perWell?"Per well":merge?"Same treatment":"Condition"}</th>${R.map((r,i)=>`<th>${esc(r.name||"Reagent "+(i+1))}</th>`).join("")}${blank(NR-R.length).replace(/td/g,"th")}<th>Diluent</th><th>Mix</th></tr>`;
     if(!rows.length){body+=`<tr><td colspan="${NR+3}" class="sub">Tick conditions or labels under "Apply to".</td></tr>`;return}
     rows.forEach(c=>{const we=perWell?1:c.n*ex,mix=we*tv;let sum=0;
       const cl=R.map((r,i)=>{const t=tgtOf(ty,c.tn||c.name,i,true),pw=String(t??"").trim()===""?0:reagVol(r.stock,r.su,t,r.tu,bv,r.mw);if(!isFinite(pw)){bad=true;return`<td>?</td>`}sum+=pw*we;tot[i]+=pw*we;
         const cv=convTxt(r,pw,fv,tv,mixB);return`<td>${pw>0?volP(pw*we):"—"}${cv?`<small class="cv">${cv}</small>`:""}</td>`}).join("");
       const dil=mix-sum;if(dil<-Math.max(1e-9,mix*1e-6))tooBig.push(c.name);totDil+=Math.max(0,dil);totMix+=mix;
-      body+=`<tr><th>${esc(c.name)}${perWell?"":` <span class="sub">×${c.n}</span>`}</th>${cl}${blank(NR-R.length)}<td>${dil>=-1e-9?volP(Math.max(0,dil)):"too little"}</td><td class="tot">${volP(mix)}</td></tr>`});
-    if(!perWell&&rows.length>1)body+=`<tr class="tsum"><th>Total</th>${tot.map(x=>`<td>${volP(x)}</td>`).join("")}${blank(NR-R.length)}<td>${volP(totDil)}</td><td>${volP(totMix)}</td></tr>`});
+      body+=`<tr${multi?` class="tyc"`:""}${tc}><th>${esc(c.name)}${perWell?"":` <span class="sub">×${c.n}</span>`}</th>${cl}${blank(NR-R.length)}<td>${dil>=-1e-9?volP(Math.max(0,dil)):"too little"}</td><td class="tot">${volP(mix)}</td></tr>`});
+    if(!perWell&&rows.length>1)body+=`<tr class="tsum${multi?" tyc":""}"${tc}><th>Total</th>${tot.map(x=>`<td>${volP(x)}</td>`).join("")}${blank(NR-R.length)}<td>${volP(totDil)}</td><td>${volP(totMix)}</td></tr>`});
   const veh={};units.forEach((u,ix)=>{if(!hit[ix])veh[u.cond]=(veh[u.cond]||0)+u.n});
   if(Object.keys(veh).length&&tv>0)body+=`<tr class="tyrow"><th colspan="${NR+3}">No reagents</th></tr>`+Object.entries(veh).map(([nm,n])=>{const mix=(perWell?1:n*ex)*tv;return`<tr><th>${esc(nm)}${perWell?"":` <span class="sub">×${n}</span>`}</th>${[...Array(NR)].map(()=>`<td>—</td>`).join("")}<td>${volP(mix)}</td><td class="tot">${volP(mix)}</td></tr>`}).join("");
   const dup=[...new Set(units.filter((u,ix)=>hit[ix]>1).map(u=>u.cond+(u.labels.length?" · "+u.labels.join(" + "):"")))];
