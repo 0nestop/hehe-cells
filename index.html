@@ -604,7 +604,7 @@ details.setsec:nth-of-type(4n+1) h2::before{background:var(--pk)}details.setsec:
 <div id="toast" hidden></div>
 
 <script id="app">
-const APPV="2.9.1",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
+const APPV="2.9.2",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
 let SRC0="";try{const d=document.documentElement.cloneNode(true);d.querySelectorAll("script:not(#app),meta[http-equiv]").forEach(x=>x.remove());SRC0="<!doctype html>\n"+d.outerHTML}catch(e){}
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -1321,8 +1321,8 @@ function unitsFor(plates){const m={};plates.forEach(P=>{const nm=Object.fromEntr
   Object.entries(P.layout.wells||{}).forEach(([w,gid])=>{const c=nm[gid];if(!c)return;const lb=wellLabels(P,w).sort(),k=c+"|"+lb.join("+");(m[k]=m[k]||{cond:c,labels:lb,n:0}).n++})});return Object.values(m)}
 function labelsFor(plates){return[...new Set(plates.flatMap(P=>LG(P).lg.flatMap(g=>g.items.map(i=>i.name))))]}
 function typeRows(units,ty,hit){const cs=ty.treated?new Set(ty.treated):null,lb=ty.labels||[],anyC=cs&&cs.size===0&&lb.length>0,m={};
-  units.forEach((u,ix)=>{if(cs&&cs.size===0&&!lb.length)return;if(cs&&!anyC&&!cs.has(u.cond))return;if(!lb.every(l=>u.labels.includes(l)))return;if(hit)hit[ix]++;
-    const key=anyC?lb.join(" + "):u.cond+(lb.length?" · "+lb.join(" + "):"");(m[key]=m[key]||{name:key,n:0}).n+=u.n});return Object.values(m)}
+  units.forEach((u,ix)=>{if(cs&&cs.size===0&&!lb.length)return;if(cs&&!anyC&&!cs.has(u.cond))return;if(!labMatch(lb,u.labels))return;if(hit)hit[ix]++;const ml=labKey(lb,u.labels);
+    const key=anyC?ml.join(" + "):u.cond+(ml.length?" · "+ml.join(" + "):"");(m[key]=m[key]||{name:key,n:0}).n+=u.n});return Object.values(m)}
 function tlInit(root){root.querySelectorAll(".tlscroll[data-tlnow]").forEach(e=>{e.scrollLeft=Math.max(0,+e.dataset.tlnow-40)})}
 function recipeHTML(units,T,perWell,plates){if(perWell)return recipeCore(units,T,true);const a=recipeCore(units,T,false);if(!a)return"";const hp=plates&&plates.length;
   return`<div class="rxbox${hp?" rxhas":""}"><div class="row rxbar"><div class="seg mini-seg rxsw"><button type="button" data-rxm="pw">Per well</button><button type="button" data-rxm="cond">Per condition</button><button type="button" data-rxm="tot">Total</button></div>${hp?`<div class="seg mini-seg rxvw"><button type="button" data-rxv="tbl">Table</button><button type="button" data-rxv="plate">Plate</button></div>`:""}</div>
@@ -1332,7 +1332,7 @@ const RXSH=[7,8,9,10,11,12,3,5];
 function treatPlates(ps,T){const tys=tTypes(T).filter(ty=>(ty.reagents||[]).length);if(!tys.length)return"";const fv=num(T.finalVol)||num(T.vol)||0,tv=num(T.vol)||fv,bv=T.basis==="mix"?tv:fv,sig={},list=[];let h="";
   ps.forEach(P=>{if(!P.layout)return;const W=P.layout.wells||{},cn=Object.fromEntries((P.layout.groups||[]).map(g=>[g.id,g.name])),f=VDEF[P.vessel],m={};
     usedWells(P).forEach(w=>{const cond=cn[W[w]];if(!cond)return;const lab=wellLabels(P,w),parts=[];
-      tys.forEach((ty,k)=>{if(!tyMatch(ty,cond,lab))return;const lb=ty.labels||[],anyC=ty.treated&&ty.treated.length===0&&lb.length>0,key=anyC?lb.join(" + "):cond+(lb.length?" · "+lb.join(" + "):"");
+      tys.forEach((ty,k)=>{if(!tyMatch(ty,cond,lab))return;const lb=labKey(ty.labels||[],lab),anyC=ty.treated&&ty.treated.length===0&&(ty.labels||[]).length>0,key=anyC?lb.join(" + "):cond+(lb.length?" · "+lb.join(" + "):"");
         parts.push({k,key,amt:(ty.reagents||[]).map((r,i)=>{const t=tgtOf(ty,key,i,true),pw=String(t??"").trim()===""?0:reagVol(r.stock,r.su,t,r.tu,bv,r.mw);return`${r.name||"Reagent "+(i+1)} ${isFinite(pw)&&pw>0?volP(pw):"—"}`}).join(" · ")})});
       if(!parts.length)return;const s=parts.map(p=>p.k+":"+p.amt).join("||");if(!sig[s]){sig[s]={i:list.length,names:new Set(),txt:parts.map(p=>(tys.length>1?`Type ${p.k+1}: `:"")+p.amt).join(" / ")};list.push(sig[s])}parts.forEach(p=>sig[s].names.add(p.key));m[w]=sig[s].i});
     const gi=(r,c)=>`grid-row:${r};grid-column:${c}`;h+=`${ps.length>1?`<p class="sub" style="margin:4px 0 2px">${esc(P.label||P.vessel)}</p>`:""}<div class="tw"><div class="plate${f.c>=12?" p96":""}" style="grid-template-columns:22px repeat(${f.c},minmax(0,1fr));max-width:${f.c*44+28}px"><span style="${gi(1,1)}"></span>`;
@@ -1700,7 +1700,7 @@ function wellSheet(P,w){const ln=lineOfWell(P,w),L=S.lines[ln],ci=condItems(P),G
     const hit=G?tys.map((ty,k)=>({ty,k})).filter(({ty})=>tyMatch(ty,G.name,lab)):[];
     if(!T.adv||!tys.length){ah+=`<div class="wsa">${tubeSVG([],24)}<span><b>${esc(T.name)}</b> <span class="sub">${when}${dn?" · done ✓":""}</span>${vt?`<span class="wsv">${vt}</span>`:""}</span></div>`;return}
     if(!hit.length){ah+=`<div class="wsa dim">${tubeSVG([],24)}<span><b>${esc(T.name)}</b> <span class="sub">${when}</span><span class="wsv">Not given to this well${fv>0&&top?` (gets ${esc(top)} only)`:""}</span></span></div>`;return}
-    hit.forEach(({ty,k})=>{const lb=ty.labels||[],anyC=ty.treated&&ty.treated.length===0&&lb.length>0,key=anyC?lb.join(" + "):G.name+(lb.length?" · "+lb.join(" + "):"");
+    hit.forEach(({ty,k})=>{const lb=labKey(ty.labels||[],lab),anyC=ty.treated&&ty.treated.length===0&&(ty.labels||[]).length>0,key=anyC?lb.join(" + "):G.name+(lb.length?" · "+lb.join(" + "):"");
       const cl=(ty.reagents||[]).filter(r=>r.name).map(r=>{const i=ty.reagents.indexOf(r),t=num(tgtOf(ty,key,i,true)),f=ufam(r.tu);let txt;
         if(!(t>0))txt="—";else if(f==="am"||f==="amol")txt=`${+t.toPrecision(3)} ${esc(r.tu)} per well`;else if(f==="av")txt=`${+t.toPrecision(3)} ${esc(r.tu)} of stock per well`;else txt=niceConc(T.basis==="mix"&&fv>0?t*tv/fv:t,r.tu);
         return`<span class="wsr" data-sh="${rShOf(T,r.name)}">${esc(r.name)} <b>${txt}</b></span>`}).join("");
@@ -1750,7 +1750,7 @@ function treatEditor({title,T,getConds,getUnits,getLabels,perWell,tplMode,onSave
       <div><span class="sub">Reagents in this tube</span><div class="rgrow">${T.rlib.map((r,i)=>{const on=R.some(x=>rk(x.name)===rk(r.name));return r.name?`<label class="rgt${on?" on":""}" data-sh="${r.sh||3}"><input type="checkbox" data-tin="${k}|${i}"${on?" checked":""}><span class="sw"></span>${esc(r.name)}</label>`:""}).join("")||`<span class="sub">Add reagents above first.</span>`}</div></div>
       ${R.some(x=>x.name)?`<div class="tgts">${R.map((x,j)=>x.name?`<div class="rint"><span class="rinm"><span class="sw" data-sh="${rShOf(T,x.name)}"></span>${esc(x.name)}</span>${tgtField(k,j,x)}<span class="sub">${tgtLab(x)}</span>${needMW(x)?`<span class="note" data-mwn="${k}-${j}">${mwNote(x)}</span>`:""}</div>`:"").join("")}</div>`:""}
       ${conds.length?`<div><span class="sub">Apply to · conditions</span><div class="row">${conds.map(c=>`<label class="check"><input type="checkbox" data-ty="${k}" data-trc="${esc(c.name)}"${trn.has(c.name)?" checked":""}> ${esc(c.name)}</label>`).join("")}</div></div>`:""}
-      ${labs.length?`<div><span class="sub">…and only wells labelled</span><div class="row">${labs.map(l=>`<label class="check"><input type="checkbox" data-ty="${k}" data-trl="${esc(l)}"${tl.has(l)?" checked":""}> ${esc(l)}</label>`).join("")}</div></div>`:""}
+      ${labs.length?`<div><span class="sub">…and only wells labelled <small>(same label group: any of them; different groups: all)</small></span><div class="row">${labs.map(l=>`<label class="check"><input type="checkbox" data-ty="${k}" data-trl="${esc(l)}"${tl.has(l)?" checked":""}> ${esc(l)}</label>`).join("")}</div></div>`:""}
       ${rows.length&&R.some(x=>x.name)?`<div><span class="sub">Per condition · type over any cell to change it</span><div class="tw"><table class="rx"><thead><tr><th>Wells</th>${R.map((r,i)=>`<th>${esc(r.name||"Reagent "+(i+1))} <span class="sub">${esc(r.tu||"")}</span></th>`).join("")}</tr></thead>
         <tbody>${rows.map(c=>`<tr><th>${esc(c.name)} <span class="sub">×${c.n}</span></th>${R.map((r,i)=>`<td><input type="number" min="0" step="any" inputmode="decimal" data-ty="${k}" data-ov="${esc(c.name)}" data-oi="${i}" value="${esc(tgtOf(ty,c.name,i,true))}" placeholder="0"></td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`:""}`};
     const advHTML=()=>{const s0=sel||{},libO=reagLib().filter(x=>!T.rlib.some(r=>rk(r.name)===rk(x.name)));
@@ -2860,7 +2860,10 @@ function docxBlob(bodyXml){const sty=`<?xml version="1.0" encoding="UTF-8" stand
     {name:"word/_rels/document.xml.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
     {name:"word/document.xml",data:doc},{name:"word/styles.xml",data:sty}])}
 const DOCSH={1:"F1EAFF",2:"E2D4FF",3:"D1BCFF",4:"BFA3FA",5:"AE8CF0",6:"9C76E6",7:"FAD3E2",8:"FFE3C7",9:"F7EBB5",10:"D6F0CD",11:"CFEDEA",12:"D6E3FA"};
-function tyMatch(ty,cond,labels){const cs=ty.treated?new Set(ty.treated):null,lb=ty.labels||[];if(cs&&cs.size===0&&!lb.length)return false;const anyC=cs&&cs.size===0&&lb.length>0;if(cs&&!anyC&&!cs.has(cond))return false;return lb.every(l=>labels.includes(l))}
+let LGNC=null,LGNT=0;function labGroups(){const now=Date.now();if(LGNC&&now-LGNT<400)return LGNC;const m={};Object.values(S.cultures).forEach(P=>{if(P.layout)LG(P).lg.forEach(g=>g.items.forEach(i=>{if(!(i.name in m))m[i.name]=g.name}))});LGNC=m;LGNT=now;return m}
+function labMatch(lb,labels){if(!lb.length)return true;const m=labGroups(),by={};lb.forEach(l=>{if(l in m)(by[m[l]]=by[m[l]]||[]).push(l)});const gs=Object.values(by);if(!gs.length)return true;return gs.every(a=>a.some(l=>labels.includes(l)))}
+const labKey=(lb,labels)=>lb.filter(l=>labels.includes(l));
+function tyMatch(ty,cond,labels){const cs=ty.treated?new Set(ty.treated):null,lb=ty.labels||[];if(cs&&cs.size===0&&!lb.length)return false;const anyC=cs&&cs.size===0&&lb.length>0;if(cs&&!anyC&&!cs.has(cond))return false;return labMatch(lb,labels)}
 function protoHTML(E){const ps0=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout),ps=(ps0.some(c=>c.status!=="ended")?ps0.filter(c=>c.status!=="ended"):ps0).sort((a,b)=>(a.label||"").localeCompare(b.label||"",undefined,{numeric:true}));
   const TYC=["FFE066","A5D8FF","FFA8A8","B2F2BB","D0BFFF","FFC078"];
   const grid=(P,fill)=>{const f=VDEF[P.vessel];if(!f||!f.r)return"";const ci=Object.fromEntries(condItems(P).map(x=>[x.key,x])),li=lineItems(P),lm=Object.fromEntries(li.map(x=>[x.key,x])),multi=li.filter(x=>x.n).length>1,W=P.layout.wells||{},Ls=P.layout.lines||{},mk=LG(P).lg.flatMap(g=>marksOf(P,g.id));
