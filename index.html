@@ -216,6 +216,7 @@ details.ovw{border:1px solid var(--line-strong);padding:8px 10px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}.brand h1{line-height:1.1}.brand #greet{font-size:12px;display:block}
 .top{align-items:center!important}.tr2{display:flex;align-items:center;gap:8px}
 @media (max-width:520px){#syncState{display:none}}
+#syncState.cl{display:inline!important}
 #syncState.bad{display:inline!important;color:var(--warn);font-weight:600;cursor:pointer}
 .calm{width:30px;height:30px;border-radius:50%;border:1px dashed var(--line);background:none;color:var(--muted);cursor:pointer;font-size:14px;opacity:.55}
 .calm:hover,.calm:focus-visible{opacity:1;color:var(--c-harv);border-color:var(--c-harv)}
@@ -612,8 +613,9 @@ details.setsec:nth-of-type(4n+1) h2::before{background:var(--pk)}details.setsec:
 <div id="sheet" hidden><form class="panel" id="sheetForm" novalidate></form></div>
 <div id="toast" hidden></div>
 
+<script src="cloud.js"></script>
 <script id="app">
-const APPV="2.10.0",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]');
+const APPV="2.11.0",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]'),CLOUD=window.heheCloud||null,ACCT=CLOUD&&CLOUD.account;
 let SRC0="";try{const d=document.documentElement.cloneNode(true);d.querySelectorAll("script:not(#app),meta[http-equiv]").forEach(x=>x.remove());SRC0="<!doctype html>\n"+d.outerHTML}catch(e){}
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -698,14 +700,18 @@ function persistLocal(){ls.set("bench-data",{lines:S.lines,cultures:S.cultures,e
 /* sync guard: a collection is "fresh" once the server (not this device's cache) has answered. Saves wait for that,
    so an old cached copy can never be written back over newer data. Failed saves are kept and can be retried. */
 const FRESH={},FAILW={};let PENDW=0,STOPPED=false;
-const isFresh=x=>!(x&&x.metadata&&x.metadata.fromCache);
+const isFresh=x=>!(x&&x.metadata&&x.metadata.fromCache),allFresh=()=>Object.keys(FRESH).length>=6;let STOPMSG="";const LASTW={};
 function syncLabel(){const el=$("syncState");if(!el||!DB)return;const nf=Object.keys(FAILW).length;
   el.classList.toggle("bad",!!(nf||STOPPED));
+  if(DB.queued){el.classList.add("cl");el.textContent=STOPPED?(STOPMSG||"sync stopped, reopen the app"):nf?`${nf} not saved, tap to retry`:PENDW>0||DB.older?(navigator.onLine===false?"offline, will sync":"syncing…"):DB.live?"synced":navigator.onLine===false?"offline":"connecting…";return}
   el.textContent=STOPPED?"sync stopped — reload":nf?`${nf} change${nf>1?"s":""} not saved — tap to retry`:PENDW>0?"saving…":Object.keys(FRESH).length<6?"checking with server…":"synced to your account"}
 function retryFailed(){Object.keys(FAILW).forEach(p=>{const b=FAILW[p].body;delete FAILW[p];write(p,b)});syncLabel()}
 function write(path,body){if(!DB){persistLocal();return}
   if(!FRESH[path.split("/")[0]]){toast("Still checking with the server, so that wasn't saved. Try again in a moment.");return}
   const data=body?JSON.parse(JSON.stringify(body)):null;PENDW++;delete FAILW[path];syncLabel();
+  if(DB.queued){LASTW[path]=data;mirrorSoon();let j;try{j=data?DB.doc(path).set(data):DB.doc(path).delete()}catch(e){j=Promise.reject(e)}
+    j.then(()=>{PENDW--;syncLabel()},e=>{PENDW--;FAILW[path]={body:LASTW[path]};syncLabel();
+      toast(e&&e.code==="resource-exhausted"?"The free daily limit is used up. Tap the sync status tomorrow to retry.":e&&e.code==="permission-denied"?"The database refused that change. Check you're signed in with the right Google account.":"Couldn't save. Tap the sync status to retry.")});return}
   wq[path]=(wq[path]||Promise.resolve()).then(()=>data?DB.doc(path).set(data):DB.doc(path).delete()).then(()=>{PENDW--;delete FAILW[path];syncLabel()},e=>{PENDW--;FAILW[path]={body:data};syncLabel();
     toast(e&&e.code==="quota_exceeded"?"Storage is full. Delete old ended cultures to free space.":"Couldn't save. Check your connection, then tap the sync status to retry.")})}
 function save(coll,obj){S[coll][obj.id]=obj;renderData();write(coll+"/"+obj.id,obj);if(coll==="cultures"&&!obj.layout&&!FIXING){clearTimeout(save.ft);save.ft=setTimeout(fixFlaskNames,80)}}
@@ -728,16 +734,30 @@ function norm(c){if(!c||!c.layout)return c;const Lo=c.layout;
   Lo.marks=Lo.marks||[];
   if((c.harvests||[]).length>1)c.harvests=c.harvests.slice(0,1);
   c.treatments=c.treatments||[];c.harvests=c.harvests||[];return c}
+/* a plain copy on this device, so the app can show your data before Firebase is ready */
+function mirrorSoon(){clearTimeout(mirrorSoon.t);mirrorSoon.t=setTimeout(mirrorNow,600)}
+function mirrorNow(){if(DB&&DB.queued&&allFresh())ls.set("cloud-mirror",{lines:S.lines,cultures:S.cultures,exps:S.exps,boxes:S.boxes,vials:S.vials,settings:S.settings})}
+addEventListener("pagehide",mirrorNow);
+function takeData(d){S.lines=d.lines||{};S.cultures=d.cultures||{};Object.values(S.cultures).forEach(norm);S.exps=d.exps||{};S.boxes=d.boxes||{};S.vials=d.vials||{};if(d.settings)S.settings=Object.assign(DEFSET(),d.settings);S.ready=true}
+const oldData=()=>{const d=ls.get("bench-data",null);return d&&["lines","cultures","exps","vials"].some(k=>Object.keys(d[k]||{}).length)?d:null};
+async function addOldData(){const d=oldData();if(!d)return;const empty=!["lines","cultures","exps","vials"].some(k=>Object.keys(S[k]).length);if(await doRestore({data:d},empty?"replace":"merge",false)!==false){ls.set("cloud-added",1);renderData()}}
+function offerOldData(){if(ls.get("cloud-asked",0)||ls.get("cloud-added",0)||!oldData()||!$("sheet").hidden)return;ls.set("cloud-asked",1);
+  openSheet("Add what's on this device?",`<p class="note">Before you signed in, this device had its own lines, cultures or experiments. Add them to your synced data? Items already there stay as they are.</p><p class="note">You can also do this later in Settings → Sync between devices.</p>`,()=>{addOldData()},"Add")}
 async function initStore(){
   let db=null;try{db=window.claude&&window.claude.use?await window.claude.use("db"):null}catch(e){}
+  if(!db&&ACCT){DB={queued:true,older:true};const m=ls.get("cloud-mirror",null);if(m)takeData(m);syncLabel();renderData();
+    try{const c=await CLOUD.open();db=c.db;ASSETS=c.assets;db.onState=syncLabel;db.onPhotoError=()=>toast("A photo couldn't be synced.")}
+    catch(e){STOPPED=true;STOPMSG=e&&e.code==="signed_out"?"signed out, sign in under Settings":"can't reach sync, reopen the app";syncLabel();renderData();return}
+    setInterval(syncLabel,5000);addEventListener("online",syncLabel);addEventListener("offline",syncLabel);fillPhotos()}
+  const stopped=e=>{STOPPED=true;if(DB.queued)STOPMSG=e&&e.code==="permission-denied"?"no access, check account or rules":e&&e.code==="resource-exhausted"?"daily limit reached":"";syncLabel();renderData()};
+  const took=()=>{if(!DB.queued){S.ready=true;return}if(allFresh()){if(!S.ready)S.ready=true;mirrorSoon();if(!took.done){took.done=true;if(!took.set)write("settings/main",S.settings);setTimeout(offerOldData,1500)}}};
   if(db){DB=db;
-    const sub=coll=>db.collection(coll).onSnapshot(s=>{if(isFresh(s))FRESH[coll]=1;const m={};s.docs.forEach(d=>{const o=Object.assign({},clone(d.data()),{id:d.id});m[d.id]=coll==="cultures"?norm(o):o});S[coll]=m;S.ready=true;syncLabel();renderData()},
-      ()=>{STOPPED=true;syncLabel()});
+    const sub=coll=>db.collection(coll).onSnapshot(s=>{if(isFresh(s))FRESH[coll]=1;const m={};s.docs.forEach(d=>{const o=Object.assign({},clone(d.data()),{id:d.id});m[d.id]=coll==="cultures"?norm(o):o});S[coll]=m;took();syncLabel();renderData()},stopped);
     sub("lines");sub("cultures");sub("exps");sub("boxes");sub("vials");
-    db.doc("settings/main").onSnapshot(d=>{if(isFresh(d))FRESH.settings=1;if(d.exists)S.settings=Object.assign(DEFSET(),clone(d.data()));syncLabel();renderData()},()=>{STOPPED=true;syncLabel()});
+    db.doc("settings/main").onSnapshot(d=>{if(isFresh(d))FRESH.settings=1;if(d.exists){took.set=true;S.settings=Object.assign(DEFSET(),clone(d.data()))}if(DB.queued)took();syncLabel();renderData()},stopped);
     $("syncState").addEventListener("click",()=>{if(Object.keys(FAILW).length)retryFailed()});window.addEventListener("online",()=>{if(Object.keys(FAILW).length)retryFailed()});
     syncLabel();
-  }else{const d=ls.get("bench-data",{});S.lines=d.lines||{};S.cultures=d.cultures||{};Object.values(S.cultures).forEach(norm);S.exps=d.exps||{};S.boxes=d.boxes||{};S.vials=d.vials||{};if(d.settings)S.settings=Object.assign(DEFSET(),d.settings);S.ready=true;
+  }else{takeData(ls.get("bench-data",{}));
     $("syncState").textContent="saved on this device only";try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}renderData()}
 }
 
@@ -1496,7 +1516,7 @@ function plateBody(C,E){const ci=condItems(C),li=lineItems(C).concat(E?(E.srcs||
     ${Hv?(()=>{const at=harvestAt(C,Hv),T=(C.treatments||[]).find(t=>t.id===Hv.from);return`<div class="list"><div class="li"><span class="when">${at?sd(at)+"<br>"+st(at):"—"}</span><span class="what">${num(Hv.after)} ${Hv.unit==="d"?"days":Hv.unit==="min"?"min":"h"} after ${Hv.from==="seed"?"seeding":T?esc(T.name):"(removed treatment)"}<small>${Hv.note?esc(Hv.note)+" · ":""}${Hv.remind?"reminder on":"no reminder"}</small></span>
       <select class="menu" data-hmenu="${Hv.id}" aria-label="Harvest actions"><option value="">⋯</option><option value="edit">Edit</option><option value="del">Delete</option></select></div></div>`})():`<div><button class="btn" data-act="harvest">+ Harvest</button></div>`}
     <h2>Photos</h2>
-    <div class="row">${ph.length?`<div class="thumbs">${ph.slice(-4).reverse().map(p=>`<img src="/_blob/${esc(p.id)}" alt="${esc(p.note||"Plate photo")}" data-act="photos" data-id="${C.id}" loading="lazy">`).join("")}</div>`:""}<button class="btn sm" data-act="photos" data-id="${C.id}">${ph.length?`All photos (${ph.length})`:"+ Photo"}</button></div>
+    <div class="row">${ph.length?`<div class="thumbs">${ph.slice(-4).reverse().map(p=>`<img src="${phSrc(p.id)}" data-ph="${esc(p.id)}" alt="${esc(p.note||"Plate photo")}" data-act="photos" data-id="${C.id}" loading="lazy">`).join("")}</div>`:""}<button class="btn sm" data-act="photos" data-id="${C.id}">${ph.length?`All photos (${ph.length})`:"+ Photo"}</button></div>
     <div class="row" style="border-top:1px solid var(--line);padding-top:12px">${C.status==="planned"?`<button class="btn solid" data-act="plateToSeed">Add to seeding plan</button><button class="btn" data-act="markSeeded">Mark as seeded</button>`:""}
       <button class="btn" data-act="dupPlate">Duplicate</button><button class="btn ghost" data-act="editPlate">Edit plate</button><button class="btn danger" data-act="delPlate">Delete</button></div>`}
 function plateDrop(C,E){const open=C.id===openPlate;
@@ -1612,13 +1632,18 @@ $("tab-plates").addEventListener("toggle",e=>{const d=e.target;if(!d.matches||!d
   else if(!d.open&&openPlate===id){openPlate="none";ls.set("openPlate","none");selW.clear();editing=false;renderPlates()}},true);
 /* ---- photos ---- */
 let ASSETS=null;
-async function initAssets(){try{ASSETS=window.claude&&window.claude.use?await window.claude.use("assets"):null}catch(e){ASSETS=null}}
+const NOPIC="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+const phSrc=id=>ACCT?(ASSETS&&ASSETS.known(id))||NOPIC:"/_blob/"+esc(id);
+const phBlob=async id=>{if(ACCT&&ASSETS)return ASSETS.blob(id);const r=await fetch("/_blob/"+id);if(!r.ok)throw new Error("photo");return r.blob()};
+function fillPhotos(){if(!ACCT||!ASSETS)return;document.querySelectorAll("img[data-ph]:not([data-on])").forEach(m=>{m.dataset.on=1;const id=m.dataset.ph;if(ASSETS.known(id)){m.src=ASSETS.known(id);return}ASSETS.url(id).then(u=>{m.src=u},()=>{m.alt="Photo not on this device yet"})})}
+if(ACCT)new MutationObserver(fillPhotos).observe(document.body,{childList:true,subtree:true});
+async function initAssets(){if(ACCT)return;try{ASSETS=window.claude&&window.claude.use?await window.claude.use("assets"):null}catch(e){ASSETS=null}}
 async function shrink(file){try{const bmp=await createImageBitmap(file),m=1600,sc=Math.min(1,m/Math.max(bmp.width,bmp.height)),cv=document.createElement("canvas");
   cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);
   return await new Promise(r=>cv.toBlob(b=>r(b||file),"image/jpeg",.85))}catch(e){return file}}
 function photoSheet(C){const ph=C.photos||[];
-  openSheet(`Photos · ${cName(C)}`,`${ph.length?`<div class="gal">${ph.slice().reverse().map(p=>`<figure><img src="/_blob/${esc(p.id)}" alt="${esc(p.note||"Culture photo")}" loading="lazy"><figcaption>${sd(p.d)}${p.note?" · "+esc(p.note):""} <button type="button" class="btn ghost sm" data-rmph="${esc(p.id)}">Delete</button></figcaption></figure>`).join("")}</div>`:`<p class="note">No photos yet.</p>`}
-    ${ASSETS?`<div class="inner"><label>Add a photo<input type="file" accept="image/*" data-phfile></label>${SF("Note (optional)","pnote","","text")}<p class="note" data-phst>Photos are resized before upload.</p><p class="note" data-phuse></p></div>`:`<p class="note">Photo uploads aren't available in this view. Open the page from your own account to add them.</p>`}`,()=>true,"Done");
+  openSheet(`Photos · ${cName(C)}`,`${ph.length?`<div class="gal">${ph.slice().reverse().map(p=>`<figure><img src="${phSrc(p.id)}" data-ph="${esc(p.id)}" alt="${esc(p.note||"Culture photo")}" loading="lazy"><figcaption>${sd(p.d)}${p.note?" · "+esc(p.note):""} <button type="button" class="btn ghost sm" data-rmph="${esc(p.id)}">Delete</button></figcaption></figure>`).join("")}</div>`:`<p class="note">No photos yet.</p>`}
+    ${ASSETS?`<div class="inner"><label>Add a photo<input type="file" accept="image/*" data-phfile></label>${SF("Note (optional)","pnote","","text")}<p class="note" data-phst>Photos are resized before upload.</p><p class="note" data-phuse></p></div>`:`<p class="note">${CLOUD?"Sign in under Settings → Sync between devices to add photos.":"Photo uploads aren't available in this view. Open the page from your own account to add them."}</p>`}`,()=>true,"Done");
   const f=$("sheetForm");
   if(ASSETS&&ASSETS.list)ASSETS.list().then(r=>{const u=r&&r.usage,el=f.querySelector("[data-phuse]");if(!u||!el)return;const mb=x=>(x/1048576).toFixed(x<1048576*10?1:0);el.textContent=`Photo storage: ${mb(u.bytes)} MB${u.maxBytes?` of ${mb(u.maxBytes)} MB`:""}${u.maxFiles?` · ${u.files} of ${u.maxFiles} files`:""}`}).catch(()=>{});
   f.onchange=async e=>{if(!e.target.matches("[data-phfile]"))return;const file=e.target.files[0];if(!file)return;const stt=f.querySelector("[data-phst]");stt.textContent="Uploading…";
@@ -2063,6 +2088,7 @@ function renderToday(){
   if(!S.ready){el.innerHTML=h+`<p class="note">Loading…</p>`;return}
   h+=`<div class="seg" style="max-width:280px;margin:4px 0 6px"><button type="button" data-tview="today" aria-pressed="${tdView!=="trt"}">Today</button><button type="button" data-tview="trt" aria-pressed="${tdView==="trt"}">Treatment</button></div>`;
   if(tdView==="trt"){el.innerHTML=h+trtHTML();return}
+  if(CLOUD&&!ACCT)h+=`<div class="bknudge">✦ Saved on this device only <button class="btn sm" data-cloud="in">Sign in to sync</button></div>`;
   {const ag=bkAgo(),hasData=Object.keys(S.cultures).length>0;if(hasData&&(ag===null||ag>=14))h+=`<div class="bknudge">✦ ${ag===null?"No backup yet":`Last backup ${ag} days ago`} <button class="btn sm" data-bk="quick">Back up</button></div>`}
   if(!Object.keys(S.lines).length&&!Object.keys(S.cultures).length){el.innerHTML=h+`<div class="empty"><div class="row" style="align-items:center;gap:12px">${mascot(56,"happy")}<h4>Hi! Let's set up in two steps</h4></div>
     <p class="note">1. In Cultures, add your cell lines with their usual seeding and media change schedule.<br>2. Under each line, add the flasks and plates in your incubator now.</p>
@@ -2179,13 +2205,17 @@ function renderSettings(){{let mig=false;(S.settings.tplGroups||[]).forEach(g=>{
   <h2>Experiment templates</h2>
   ${et.length?`<div class="list" data-sortkey="set:expTemplates">${et.map((x,i)=>`<div class="li" data-sid="${i}"><span class="grip" data-grip aria-label="Drag to reorder">⠿</span><span class="what">${esc(x.name)}<small>${x.plates.length} plate${x.plates.length>1?"s":""} · ${x.plates.map(p=>esc(p.label||p.vessel)).join(", ")}${(x.tags||[]).length?" · "+x.tags.map(esc).join(", "):""}</small></span><button class="btn sm" data-edetpl="${x.id}">Edit</button><button class="btn ghost sm" data-rmetpl="${x.id}">Delete</button></div>`).join("")}</div>`:`<p class="note">Make one here, or use ⋯ → Save as template on an experiment.</p>`}
   <div><button class="btn sm" data-newetpl>+ New experiment template</button></div>
+  ${CLOUD?`<h2>Sync between devices</h2>${ACCT?`<p class="note">Signed in as <b>${esc(ACCT.email)}</b>. Changes show up on every device signed in with this account. Offline changes are kept and sent later.</p>
+  ${STOPPED?`<p class="warn">${esc(STOPMSG||"Sync has stopped. Reopen the app.")}</p>`:""}
+  <div class="row">${STOPPED?`<button class="btn solid sm" data-cloud="in">Sign in again</button>`:""}${oldData()&&!ls.get("cloud-added",0)?`<button class="btn sm" data-cloud="add">Add this device's older data</button>`:""}<button class="btn ghost sm" data-cloud="out">Sign out</button></div>`
+  :`<p class="note">Sign in with Google on your phone and laptop to see the same data on both. It's kept in your own private database.</p><div class="row"><button class="btn solid sm" data-cloud="in">Sign in with Google</button></div>`}`:""}
   <h2>Backup and devices</h2>
-  <p class="note">${DB?"Your data is saved to your Claude account.":"Your data is saved on this device only."} Last backup on this device: <b>${bkAgo()===null?"never":bkAgo()===0?"today":bkAgo()+" day"+(bkAgo()>1?"s":"")+" ago"}</b>.</p>
+  <p class="note">${DB?(DB.queued?"Your data is synced to your Google account's private database.":"Your data is saved to your Claude account."):"Your data is saved on this device only."} Last backup on this device: <b>${bkAgo()===null?"never":bkAgo()===0?"today":bkAgo()+" day"+(bkAgo()>1?"s":"")+" ago"}</b>.</p>
   <div class="row"><button class="btn solid sm" data-bk="now">Back up now</button>${ASSETS?`<label class="check"><input type="checkbox" data-bkph${S.settings.bkPhotos?" checked":""}> Include photos</label>`:""}</div>
   <p class="note">Saves one .json file with your lines, cultures, experiments and settings. Keep it in your Files, Drive or email.</p>
   <div class="row"><button class="btn sm" data-bk="restore">Restore from a backup…</button></div>
-  <p class="note">To move to a new device: back up here, open the app there, then restore.</p>
-  ${IS_PWA?`<p class="note">This is the installed app, version ${APPV}. It updates itself when you open it online, and your data stays on this device.</p>`:`<h4 class="mini">Phone app</h4><p class="note">Open <a href="${PWA_URL}" target="_blank" rel="noopener">${PWA_URL.replace("https://","")}</a> on your phone, then Share → Add to Home Screen (iPhone) or ⋮ → Install app (Android). To bring your data across, back up here and restore it there.</p><div class="row"><button class="btn ghost sm" data-bk="offline">Download as a single file (.html)</button></div>`}`;
+  ${ACCT?"":`<p class="note">To move to a new device: back up here, open the app there, then restore.</p>`}
+  ${IS_PWA?`<p class="note">This is the installed app, version ${APPV}. It opens from this device and fetches updates in the background.</p>`:`<h4 class="mini">Phone app</h4><p class="note">Open <a href="${PWA_URL}" target="_blank" rel="noopener">${PWA_URL.replace("https://","")}</a> on your phone, then Share → Add to Home Screen (iPhone) or ⋮ → Install app (Android). To bring your data across, back up here and restore it there.</p><div class="row"><button class="btn ghost sm" data-bk="offline">Download as a single file (.html)</button></div>`}`;
   const so=ls.get("setOpen",{}),parts=H.split("<h2>");$("tab-settings").innerHTML=parts[0]+parts.slice(1).map(p=>{const k=p.indexOf("</h2>"),t=p.slice(0,k);return`<details class="setsec" data-sec="${esc(t)}"${so[t]?" open":""}><summary><h2>${t}</h2></summary><div class="secb">${p.slice(k+5)}</div></details>`}).join("")+`<p class="madeby">${mascot(22,"")}<span>Made by Claude × Yiting · v${APPV}</span></p>`;
 }
 $("tab-settings").addEventListener("input",e=>{const t=e.target;
@@ -2940,7 +2970,7 @@ async function exportProtocol(E){if(!E)return;const box=document.createElement("
   saveFile(fn,blob,"Protocol saved ✦")}
 
 /* ================= backup / restore ================= */
-const bkKeys=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!=="bench-data"&&k!=="lastBackup")o[k]=localStorage.getItem(k)}}catch(e){}return o};
+const bkKeys=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!=="bench-data"&&k!=="lastBackup"&&!/^(cloud-|firebase)/.test(k))o[k]=localStorage.getItem(k)}}catch(e){}return o};
 const bkAgo=()=>{const t=ls.get("lastBackup",0);if(!t)return null;return Math.floor((Date.now()-t)/DAY)};
 async function saveFile(fn,blob,okMsg){let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){}
   if(dl){try{await dl.save({filename:fn,data:blob});if(okMsg)toast(okMsg);return true}catch(e){const c=e&&e.code;toast(c==="declined"?"Cancelled":c==="rate_limited"?"One moment, then try again.":"Couldn't save the file here.");return false}}
@@ -2949,7 +2979,7 @@ const blobToURL=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>o
 async function backupNow(withPhotos){const day=new Date().toISOString().slice(0,10);
   const o={app:"hehe-cells",ver:1,saved:Date.now(),data:{lines:S.lines,cultures:S.cultures,exps:S.exps,boxes:S.boxes,vials:S.vials,settings:S.settings},local:bkKeys(),photos:{}};
   if(withPhotos){const ids=[].concat(...Object.values(S.cultures).map(c=>(c.photos||[]).map(p=>p.id)));let n=0;
-    for(const id of ids){try{const r=await fetch("/_blob/"+id);if(r.ok){o.photos[id]=await blobToURL(await r.blob());n++}}catch(e){}}
+    for(const id of ids){try{o.photos[id]=await blobToURL(await phBlob(id));n++}catch(e){}}
     if(ids.length&&n<ids.length)toast(`${ids.length-n} photo${ids.length-n>1?"s":""} couldn't be included.`)}
   const ok=await saveFile(`Hehe Cells backup ${day}.json`,new Blob([JSON.stringify(o)],{type:"application/json"}),"Backup saved ✦");
   if(ok){ls.set("lastBackup",Date.now());renderData()}}
@@ -2961,11 +2991,12 @@ function restoreSheet(o,fname){const d=o.data,cnt=k=>Object.keys(d[k]||{}).lengt
   <div class="inner"><label class="check opt"><input type="radio" name="mode" value="merge" checked> Add what's missing <small>Keeps everything here. Items already here stay as they are.</small></label>
   <label class="check opt"><input type="radio" name="mode" value="replace"> Replace everything <small>${here?`Removes the ${here} item${here>1?"s":""} here first. Can't be undone.`:"Nothing here yet."}</small></label>
   <label class="check"><input type="checkbox" name="prefs" checked> Also restore view settings and game progress</label></div>
-  ${np&&!ASSETS?`<p class="note">Photos can't be restored in this view, so they'll be skipped.</p>`:""}
+  ${np&&!ASSETS?`<p class="note">${CLOUD?"Photos need sync. Sign in first under Settings → Sync between devices, or they'll be skipped.":"Photos can't be restored in this view, so they'll be skipped."}</p>`:""}
   ${here?`<div class="row"><button type="button" class="btn sm" data-bkfirst>Back up this device first</button></div>`:""}`,fd=>{doRestore(o,fd.mode,fd.prefs);},"Restore");
   const f=$("sheetForm");f.onclick=e=>{if(e.target.closest("[data-bkfirst]"))backupNow(false)}}
-async function doRestore(o,mode,prefs){const d=o.data,rep=mode==="replace";toast("Restoring…");
-  const map={};if(ASSETS&&o.photos){for(const[id,url]of Object.entries(o.photos)){try{const b=await (await fetch(url)).blob();const r=await ASSETS.upload(b,{type:b.type||"image/jpeg"});map[id]=r.id}catch(e){}}}
+async function doRestore(o,mode,prefs){const d=o.data,rep=mode==="replace";if(DB&&DB.queued&&(STOPPED||!allFresh())){toast("Still connecting to your synced data. Try again in a moment.");return false}toast("Restoring…");
+  const need=new Set([].concat(...Object.values(d.cultures||{}).filter(c=>c&&(rep||!S.cultures[c.id])).map(c=>(c.photos||[]).map(p=>p.id))));
+  const map={};if(ASSETS&&o.photos){for(const[id,url]of Object.entries(o.photos)){if(!need.has(id))continue;try{const b=await (await fetch(url)).blob();const r=await ASSETS.upload(b,{type:b.type||"image/jpeg"});map[id]=r.id}catch(e){}}}
   for(const coll of["lines","cultures","exps","boxes","vials"]){const src=d[coll]||{};
     if(rep)Object.keys(S[coll]).forEach(id=>{if(!src[id]){delete S[coll][id];write(coll+"/"+id,null)}});
     Object.values(src).forEach(x=>{if(!x||!x.id||(!rep&&S[coll][x.id]))return;const y=clone(x);
@@ -2974,11 +3005,18 @@ async function doRestore(o,mode,prefs){const d=o.data,rep=mode==="replace";toast
   if(d.settings){if(rep)S.settings=Object.assign(DEFSET(),clone(d.settings));else{const a=S.settings,b=d.settings;
     ["templates","expTemplates","condPresets","condSets","tplGroups","tags"].forEach(k=>{if(!Array.isArray(b[k]))return;const have=new Set((a[k]||[]).map(x=>x&&typeof x==="object"?(x.id||x.name):x));a[k]=(a[k]||[]).concat(b[k].filter(x=>!have.has(x&&typeof x==="object"?(x.id||x.name):x)))})}
     write("settings/main",S.settings)}
-  if(prefs&&o.local)Object.entries(o.local).forEach(([k,v])=>{try{localStorage.setItem(k,v)}catch(e){}});
+  if(prefs&&o.local)Object.entries(o.local).forEach(([k,v])=>{if(/^(cloud-|firebase|bench-data$)/.test(k))return;try{localStorage.setItem(k,v)}catch(e){}});
   renderData();toast(rep?"Restored ✦":"Added from backup ✦")}
 function offlineCopy(){if(!SRC0){toast("Couldn't make a copy here.");return}saveFile("Hehe Cells.html",new Blob([SRC0],{type:"text/html"}),"App saved ✦")}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-bk]");if(!b)return;const k=b.dataset.bk;
   if(k==="now")backupNow(!!(document.querySelector("[data-bkph]")||{}).checked);else if(k==="quick")backupNow(false);else if(k==="restore")restorePick();else if(k==="offline")offlineCopy();else if(k==="go"){showTab("settings");const so=ls.get("setOpen",{});so["Backup and devices"]=true;ls.set("setOpen",so);renderSettings()}});
+
+/* ================= sync buttons ================= */
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-cloud]");if(!b||!CLOUD)return;const k=b.dataset.cloud;
+  if(k==="add"){addOldData();return}
+  if(k==="out"){const n=PENDW+Object.keys(FAILW).length,wait=n>0||(DB&&DB.older);openSheet("Sign out on this device?",`<p class="note">Your data stays in your account and on your other devices. This device goes back to saving on its own.</p>${wait?`<p class="warn">Some changes here haven't synced yet. Sign out now and they're lost.</p>`:""}`,()=>{toast("Signing out…");CLOUD.signOut()},"Sign out");return}
+  if(k==="in"){b.disabled=true;try{await CLOUD.signIn()}catch(err){b.disabled=false;const c=(err&&err.code)||"";
+    toast(/closed-by-user|cancelled/.test(c)?"Sign-in cancelled.":/popup-blocked/.test(c)?"The sign-in window was blocked. Allow pop-ups for this app and try again.":/network/.test(c)?"No connection. Try again online.":"Couldn't sign in. Try again."+(c?" ("+c+")":""))}}});
 
 /* ================= export for Hehe.. Run ================= */
 function runData(E){const iso=t=>t?new Date(t).toISOString():null;
@@ -3144,7 +3182,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 function densSheet(P,ln){const L=S.lines[ln],cur=densOf(P,ln);openSheet(`Seeding density · ${L?L.name:"cells"}`,`<p class="note">${esc(P.label||P.vessel)}: wells with ${L?esc(L.name):"these cells"} and no group density.</p>${SF("Cells per well","d",cur>0?shw(cur,1e3):"","number","k cells/well","")}`,
   fd=>{const v=num(fd.d)*1e3;if(!(v>0)){toast("Enter a density.");return false}const P2=clone(P);P2.layout.dens=P2.layout.dens||{};P2.layout.dens[ln]=v;if(ln===P2.lineId||!P2.seeded)P2.seeded=v;save("cultures",P2);toast("Density saved ✦")},"Save")}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-dset]");if(!b)return;e.preventDefault();e.stopPropagation();const[pid,ln]=b.dataset.dset.split("|"),P=S.cultures[pid];if(P&&P.layout)densSheet(P,ln)},true);
-let FIXED0=false;function renderData(){if(S.ready&&!FIXED0){FIXED0=true;setTimeout(fixFlaskNames,800);setTimeout(fixRels,950);setTimeout(fixLG,1100)}
+let FIXED0=false;function renderData(){if(S.ready&&!FIXED0&&(!DB||!DB.queued||allFresh())){FIXED0=true;setTimeout(fixFlaskNames,800);setTimeout(fixRels,950);setTimeout(fixLG,1100)}
   const ae=document.activeElement,typing=ae&&ae.matches&&ae.matches("input,select,textarea")&&!ae.matches("select.menu");
   renderToday();renderCultures();
   if(!(typing&&$("tab-plates").contains(ae)))renderPlates();
@@ -3161,7 +3199,12 @@ $("calmBtn").addEventListener("click",()=>{gmode="home";calmGame()});$("greet").
 </script>
 
 <script>
-if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").then(r=>{r.update&&r.update()}).catch(()=>{})});
-  let reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;try{toast("Updated to the newest version ✦")}catch(e){}})}
+/* The app opens from its stored copy. When a newer version arrives: switch at once if you've only just opened the app and
+   touched nothing, otherwise say so and leave your work alone. */
+if("serviceWorker" in navigator){let had=!!navigator.serviceWorker.controller,touched=false,reg=null,last=Date.now();
+  ["pointerdown","keydown"].forEach(k=>addEventListener(k,()=>{touched=true},{capture:true,once:true}));
+  addEventListener("load",()=>{navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{reg=r;if(had)return r.update()}).catch(()=>{})});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&reg&&Date.now()-last>36e5){last=Date.now();reg.update().catch(()=>{})}});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had){had=true;return}if(!touched){location.reload();return}try{toast("New version ready. Close and reopen the app to get it ✦")}catch(e){}})}
 </script>
 </body></html>

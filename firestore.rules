@@ -1,0 +1,13 @@
+// Who may read and change the data. Paste into Firebase console > Firestore Database > Rules, then Publish.
+// Put your own Google address in place of YOUR_EMAIL there (not in this file: this repository is public).
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email == 'YOUR_EMAIL'
+        && request.auth.token.email_verified == true;
+    }
+  }
+}
