@@ -615,7 +615,7 @@ details.setsec:nth-of-type(4n+1) h2::before{background:var(--pk)}details.setsec:
 
 <script src="cloud.js"></script>
 <script id="app">
-const APPV="2.11.0",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]'),CLOUD=window.heheCloud||null,ACCT=CLOUD&&CLOUD.account;
+const APPV="2.11.1",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]'),CLOUD=window.heheCloud||null,ACCT=CLOUD&&CLOUD.account;
 let SRC0="";try{const d=document.documentElement.cloneNode(true);d.querySelectorAll("script:not(#app),meta[http-equiv]").forEach(x=>x.remove());SRC0="<!doctype html>\n"+d.outerHTML}catch(e){}
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -3020,7 +3020,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
 
 /* ================= export for Hehe.. Run ================= */
 function runData(E){const iso=t=>t?new Date(t).toISOString():null;
-  const ps0=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout),ps=(ps0.some(c=>c.status!=="ended")?ps0.filter(c=>c.status!=="ended"):ps0).sort((a,b)=>(a.label||"").localeCompare(b.label||"",undefined,{numeric:true}));
+  const ps0=Object.values(S.cultures).filter(c=>c.expId===E.id&&c.layout),tk=P=>{const m=String(P.label||"").match(/(\d+(?:\.\d+)?)\s*(min|h|d|wk|w)\b/i);return m?+m[1]*({min:1/60,h:1,d:24,w:168,wk:168})[m[2].toLowerCase()]:null},ps=ps0.slice().sort((a,b)=>{const x=tk(a),y=tk(b);if(x!=null&&y!=null&&x!==y)return x-y;return(a.label||"").localeCompare(b.label||"",undefined,{numeric:true})});
   const lineIds=new Set(),samples=[];
   const plates=ps.map((P,pi)=>{const f=VDEF[P.vessel]||{},Lo=P.layout,W=Lo.wells||{},Ls=Lo.lines||{},mk=LG(P).lg.flatMap(g=>marksOf(P,g.id)),gs=Lo.groups||[],pl=(P.label||"").trim()||("P"+(pi+1));
     const cn=Object.fromEntries(gs.map(g=>[g.id,g.name]));

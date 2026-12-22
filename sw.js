@@ -1,6 +1,6 @@
-// Hehe.. Cells v2.11.0: opens from the copy on this device straight away; a newer version is fetched in the background.
+// Hehe.. Cells v2.11.1: opens from the copy on this device straight away; a newer version is fetched in the background.
 // For every release change the version here AND APPV in index.html, or devices keep the old copy.
-const C="hehe-cells-v2.11.0",FONTS="hehe-fonts";
+const C="hehe-cells-v2.11.1",FONTS="hehe-fonts";
 const CORE=["./","index.html","cloud.js","vendor/firebase-app.js","vendor/firebase-auth.js","vendor/firebase-firestore.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("hehe-cells-")&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
