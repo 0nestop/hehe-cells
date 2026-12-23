@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="bg">#141019</color>
+  <color name="fg">#ece6f7</color>
+  <color name="muted">#a69cbc</color>
+  <color name="line">#352b47</color>
+  <color name="hi">#b89cf2</color>
+  <color name="warn">#ff8a9a</color>
+  <color name="ok">#6fd194</color>
+  <color name="k_media">#ff8fb8</color>
+  <color name="k_treat">#c4a8ff</color>
+  <color name="k_harv">#69db7c</color>
+  <color name="k_seed">#f2c14e</color>
+  <color name="k_conf">#8ab8ff</color>
+  <color name="k_rem">#a69cbc</color>
+  <color name="k_pass">#b89cf2</color>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.onestop.hehecells">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <!-- to find the installed Hehe.. Cells app and open it -->
+  <queries>
+    <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+  </queries>
+  <application android:label="Hehe Cells widget" android:icon="@mipmap/ic" android:allowBackup="false"
+      android:theme="@android:style/Theme.DeviceDefault.DayNight">
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <!-- the app's "Connect it" button comes in here -->
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/><data android:scheme="hehecells" android:host="connect"/></intent-filter>
+    </activity>
+    <activity android:name=".OpenActivity" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true"
+        android:theme="@android:style/Theme.NoDisplay"/>
+    <receiver android:name=".TodayWidget" android:exported="false" android:label="Today">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/today"/>
+    </receiver>
+    <service android:name=".FetchJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+  </application>
+</manifest>

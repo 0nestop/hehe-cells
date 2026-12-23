@@ -34,6 +34,9 @@ async function signOut(){const L=await load();
   try{await L.U.signOut(await auth())}catch(e){}
   forget();location.reload()}
 
+/* the lasting half of this sign-in, for a widget on the same device (see widgetConnect in index.html) */
+async function widgetKey(){await open();const u=(await auth()).currentUser;if(!u)throw new Error("signed out");return u.refreshToken}
+
 /* make a picture small enough for one document */
 async function fit(blob){if(blob.size<=PHOTO_MAX)return blob;const bmp=await createImageBitmap(blob);
   for(const[m,q]of[[1600,.75],[1400,.7],[1200,.65],[1000,.6],[800,.5]]){const sc=Math.min(1,m/Math.max(bmp.width,bmp.height)),cv=document.createElement("canvas");
@@ -84,5 +87,5 @@ function adapter(F,fs,uid){
       return{usage:{bytes:r.bytes||0,files:r.n,maxBytes:1024*1048576}}}};
   return{db,assets}}
 
-window.heheCloud={account:get("cloud-user",null),signIn,signOut,open};
+window.heheCloud={account:get("cloud-user",null),signIn,signOut,open,widgetKey};
 })();

@@ -1,0 +1,4 @@
+android/out/
+__pycache__/
+*.jks
+*.p12

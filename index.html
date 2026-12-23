@@ -615,7 +615,7 @@ details.setsec:nth-of-type(4n+1) h2::before{background:var(--pk)}details.setsec:
 
 <script src="cloud.js"></script>
 <script id="app">
-const APPV="2.11.1",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]'),CLOUD=window.heheCloud||null,ACCT=CLOUD&&CLOUD.account;
+const APPV="2.12.0",PWA_URL="https://0nestop.github.io/hehe-cells/",IS_PWA=!!document.querySelector('link[rel=manifest]'),CLOUD=window.heheCloud||null,ACCT=CLOUD&&CLOUD.account;
 let SRC0="";try{const d=document.documentElement.cloneNode(true);d.querySelectorAll("script:not(#app),meta[http-equiv]").forEach(x=>x.remove());SRC0="<!doctype html>\n"+d.outerHTML}catch(e){}
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -2209,6 +2209,8 @@ function renderSettings(){{let mig=false;(S.settings.tplGroups||[]).forEach(g=>{
   ${STOPPED?`<p class="warn">${esc(STOPMSG||"Sync has stopped. Reopen the app.")}</p>`:""}
   <div class="row">${STOPPED?`<button class="btn solid sm" data-cloud="in">Sign in again</button>`:""}${oldData()&&!ls.get("cloud-added",0)?`<button class="btn sm" data-cloud="add">Add this device's older data</button>`:""}<button class="btn ghost sm" data-cloud="out">Sign out</button></div>`
   :`<p class="note">Sign in with Google on your phone and laptop to see the same data on both. It's kept in your own private database.</p><div class="row"><button class="btn solid sm" data-cloud="in">Sign in with Google</button></div>`}`:""}
+  ${CLOUD&&ACCT?`<h2>Widgets</h2>${WG_ANDROID?`<p class="note">See today's tasks on your home screen. Install the widget app, then connect it.</p><div class="row"><a class="btn sm" href="${WG_APK}" style="text-decoration:none">1. Get the widget app</a><button class="btn solid sm" data-wg="phone">2. Connect it</button></div>`
+  :`<p class="note">On the laptop, right-click the widget and choose Connect. For the phone widget, open this page in the app on your phone.</p>`}`:""}
   <h2>Backup and devices</h2>
   <p class="note">${DB?(DB.queued?"Your data is synced to your Google account's private database.":"Your data is saved to your Claude account."):"Your data is saved on this device only."} Last backup on this device: <b>${bkAgo()===null?"never":bkAgo()===0?"today":bkAgo()+" day"+(bkAgo()>1?"s":"")+" ago"}</b>.</p>
   <div class="row"><button class="btn solid sm" data-bk="now">Back up now</button>${ASSETS?`<label class="check"><input type="checkbox" data-bkph${S.settings.bkPhotos?" checked":""}> Include photos</label>`:""}</div>
@@ -3011,6 +3013,35 @@ function offlineCopy(){if(!SRC0){toast("Couldn't make a copy here.");return}save
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-bk]");if(!b)return;const k=b.dataset.bk;
   if(k==="now")backupNow(!!(document.querySelector("[data-bkph]")||{}).checked);else if(k==="quick")backupNow(false);else if(k==="restore")restorePick();else if(k==="offline")offlineCopy();else if(k==="go"){showTab("settings");const so=ls.get("setOpen",{});so["Backup and devices"]=true;ls.set("setOpen",so);renderSettings()}});
 
+/* ================= widgets (laptop: desktop/, phone: android/) =================
+   The app writes a short list of what's due to users/{uid}/widget/today; the widgets only read that, so the schedule
+   rules live here alone. Repeats that depend on an earlier media change (proj) are left out, as on the Today page. */
+const WG_DAYS=15,WG_APK="https://github.com/0nestop/hehe-cells/releases/latest/download/hehe-widget.apk",WG_ANDROID=/Android/i.test(navigator.userAgent);
+function widgetData(){const t0=sod(Date.now()),end=t0+WG_DAYS*DAY;
+  const evs=events(end).filter(i=>!i.proj&&(sod(i.d)>=t0||i.type==="media"||i.type==="rem"||i.type==="seed"));
+  return{v:1,end,day:t0,done:doneToday().length,items:mergeTreat(evs).slice(0,200).map(i=>{const n=(i.mgroup||i.cgroup||[]).length;return{d:Math.round(i.d),time:!!i.time,
+    k:i.type==="rem"?(i.kind==="Treatment"?"treat":i.kind==="Harvest"?"harv":"rem"):i.type,t:String(titleOf(i)).slice(0,80)+(n>1?` ×${n}`:""),o:String(ownerOf(i)).slice(0,120)}})}}
+let WGLAST=null;
+function shareWidget(){clearTimeout(shareWidget.t);if(!DB||!DB.queued||!DB.doc||STOPPED||!S.ready||!allFresh()||!(DB.live||PENDW>0))return;
+  let d;try{d=widgetData()}catch(e){return}const j=JSON.stringify(d);if(WGLAST===null)WGLAST=ls.get("cloud-widget","");if(j===WGLAST)return;WGLAST=j;
+  try{DB.doc("widget/today").set(d).then(()=>ls.set("cloud-widget",j),()=>{WGLAST=""})}catch(e){WGLAST=""}}
+function shareSoon(){clearTimeout(shareWidget.t);shareWidget.t=setTimeout(shareWidget,400)}
+addEventListener("pagehide",shareWidget);document.addEventListener("visibilitychange",()=>{if(document.hidden)shareWidget();else shareSoon()});
+/* connecting: hands this sign-in to a widget on the same device. Laptop = a form sent to the widget's own address on
+   this computer (127.0.0.1); phone = straight to the widget app by its package name. Always after a tap here. */
+function widgetConnect(to){
+  if(!ACCT){openSheet("Connect the widget",`<p class="note">Sign in with Google first, then the widget can be connected.</p><div class="row"><button type="button" class="btn solid" data-cloud="in">Sign in with Google</button></div>`,()=>{},"Close");return}
+  const m=/^(\d{4,5})\.([\w-]{16,64})$/.exec(to);if(to!=="phone"&&!m)return;
+  openSheet("Connect the widget?",`<p class="note">This lets the Hehe.. Cells widget on this ${m?"computer":"phone"} read the schedule of <b>${esc(ACCT.email)}</b>. Only continue if you started this from your own widget.</p>`,()=>{
+    CLOUD.widgetKey().then(key=>{
+      if(m){const f=document.createElement("form");f.method="POST";f.action=`http://127.0.0.1:${m[1]}/connect`;
+        Object.entries({nonce:m[2],key,email:ACCT.email}).forEach(([n,v])=>{const i=document.createElement("input");i.type="hidden";i.name=n;i.value=v;f.appendChild(i)});document.body.appendChild(f);f.submit();f.remove()}
+      else location.href=`intent://connect/#Intent;scheme=hehecells;package=io.github.onestop.hehecells;S.key=${encodeURIComponent(key)};S.email=${encodeURIComponent(ACCT.email)};S.browser_fallback_url=${encodeURIComponent(WG_APK)};end`;
+    }).catch(()=>toast("Couldn't connect. Check your connection and try again."))},"Connect")}
+function widgetHash(){const m=/^#widget=(.+)$/.exec(location.hash);if(!m)return;history.replaceState(null,"",location.pathname);widgetConnect(m[1])}
+addEventListener("hashchange",widgetHash);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-wg]");if(b)widgetConnect("phone")});
+
 /* ================= sync buttons ================= */
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-cloud]");if(!b||!CLOUD)return;const k=b.dataset.cloud;
   if(k==="add"){addOldData();return}
@@ -3184,14 +3215,14 @@ function densSheet(P,ln){const L=S.lines[ln],cur=densOf(P,ln);openSheet(`Seeding
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-dset]");if(!b)return;e.preventDefault();e.stopPropagation();const[pid,ln]=b.dataset.dset.split("|"),P=S.cultures[pid];if(P&&P.layout)densSheet(P,ln)},true);
 let FIXED0=false;function renderData(){if(S.ready&&!FIXED0&&(!DB||!DB.queued||allFresh())){FIXED0=true;setTimeout(fixFlaskNames,800);setTimeout(fixRels,950);setTimeout(fixLG,1100)}
   const ae=document.activeElement,typing=ae&&ae.matches&&ae.matches("input,select,textarea")&&!ae.matches("select.menu");
-  renderToday();renderCultures();
+  renderToday();renderCultures();shareSoon();
   if(!(typing&&$("tab-plates").contains(ae)))renderPlates();
   if(!(typing&&$("tab-settings").contains(ae)))renderSettings();
   if(!(typing&&$("tab-seed").contains(ae)))renderSeed();
 }
 renderData();
 const h0=location.hash.slice(1);showTab(TABS.includes(h0)?h0:ls.get("tab","today"));
-initStore();initAssets();document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("[data-tagmore]");if(!m)return;e.preventDefault();e.stopPropagation();const ts=m.closest(".tagset");if(ts)ts.classList.add("all")},true);
+initStore();initAssets();widgetHash();document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("[data-tagmore]");if(!m)return;e.preventDefault();e.stopPropagation();const ts=m.closest(".tagset");if(ts)ts.classList.add("all")},true);
 document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest(".mk[data-tip]");let tp=$("tltip");if(!m){if(tp)tp.remove();return}if(!tp){tp=document.createElement("div");tp.id="tltip";document.body.appendChild(tp)}tp.textContent=m.dataset.tip;const r=m.getBoundingClientRect();tp.style.left=Math.min(innerWidth-12,Math.max(12,r.left+r.width/2))+"px";tp.style.top=(r.top-8)+"px"});
 window.addEventListener("scroll",()=>{const tp=$("tltip");if(tp)tp.remove()},true);
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("summary [data-act=lineUp],summary [data-act=lineDown]"))e.preventDefault()},true);
