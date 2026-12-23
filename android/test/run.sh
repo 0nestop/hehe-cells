@@ -14,6 +14,8 @@ for n in re.findall(r"<node [^>]*>",open(sys.argv[2],encoding="utf-8").read()):
 P
 }
 FAIL=0; want() { grep -qF -- "$1" "$S/ui.xml" && echo "ok: $1" || { echo "MISSING: $1"; FAIL=1; }; }
+# the launcher may go back to its first page: look for the page with the widget
+find_widget() { adb shell input keyevent HOME; sleep 2; for _ in 1 2 3; do dump; grep -q "Add VEGF" "$S/ui.xml" && return; adb shell input swipe 900 1300 150 1300 200; sleep 2; done; echo "widget page not found"; }
 python3 test/fake_server.py > $S/server.log 2>&1 &
 SERVER=$!
 adb shell settings put global window_animation_scale 0
@@ -26,10 +28,12 @@ dump; shot 2-connected; want "tester@example.com"
 tap "Add to home screen"; sleep 4; shot 3-pin; tap "^(Add automatically|Add to home screen|Add)\|"; sleep 3
 adb shell input keyevent HOME; sleep 8; dump; shot 4-widget
 for t in "3 to do" "1 overdue" "1 done" "Image plate" "Media ×2" "Add VEGF"; do want "$t"; done
-adb shell cmd uimode night yes; sleep 5; shot 5-dark; adb shell cmd uimode night no; sleep 3
-tap "Add VEGF"; sleep 6; shot 6-tapped; adb shell dumpsys activity activities | grep -m3 -E "ResumedActivity|0nestop"
-adb shell dumpsys jobscheduler $PKG | grep -E "JOB #.*$PKG" | head -6
-adb shell input keyevent HOME; sleep 2; kill $SERVER; tap "Refresh"; sleep 8; dump; shot 7-offline; want "Add VEGF"
+find_widget; tap "Add VEGF"; sleep 6; shot 5-tapped
+adb shell dumpsys activity activities > $S/activities.txt; grep -m1 "ResumedActivity" $S/activities.txt
+grep -m1 "ResumedActivity" $S/activities.txt | grep -q "com.android.chrome" && echo "ok: tap opens the browser" || { echo "MISSING: tap opens the browser"; FAIL=1; }
+N=$(adb shell dumpsys jobscheduler | grep -cE "JOB #.*$PKG/.FetchJob"); echo "planned refreshes: $N"; [ "$N" -ge 3 ] || FAIL=1
+kill $SERVER; find_widget; tap "Refresh"; sleep 6; dump; shot 6-offline; want "Add VEGF"; want "connect right now"
+adb shell cmd uimode night yes; sleep 4; find_widget; shot 7-dark
 adb logcat -d -s AndroidRuntime:E AppWidgetHostView:* RemoteViews:* | tail -40 | tee $S/errors.log
 grep -q "$PKG" $S/errors.log && FAIL=1
 exit $FAIL

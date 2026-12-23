@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 CODE=$1; KEYS=$2; shift 2
 BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | grep -E '/[0-9.]+/$' | sort -V | tail -1)
-JAR=$(ls "$ANDROID_HOME"/platforms/android-3[4-9]*/android.jar | sort -V | tail -1)
+JAR=$(ls "$ANDROID_HOME"/platforms/*/android.jar | grep -E '/android-3[4-9](\.[0-9]+)?/' | sort -V | tail -1)  # no betas
 echo "build-tools: $BT  platform: $JAR"
 rm -rf out; mkdir -p out/gen out/classes out/dex
 "$BT/aapt2" compile --dir res -o out/res.zip
